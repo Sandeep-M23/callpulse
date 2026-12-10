@@ -4,7 +4,7 @@ export interface BandedColumn<T> {
   key: string;
   header: string;
   cell: (row: T) => React.ReactNode;
-  align?: 'left' | 'right';
+  align?: 'left' | 'center' | 'right';
   /** Hide below this breakpoint to keep phones readable. */
   hideBelow?: 'sm' | 'md';
   className?: string;
@@ -18,11 +18,9 @@ interface BandedTableProps<T> {
 }
 
 const HIDE = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell' };
+const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' };
 
-/**
- * Template "Subscriptions" table: uppercase 10px headers, 56px rows, every
- * other row on a raised band with rounded ends.
- */
+/** Template table: small uppercase headers, airy rows with hairline dividers. */
 export const BandedTable = <T,>({
   label,
   columns,
@@ -30,20 +28,16 @@ export const BandedTable = <T,>({
   rowKey,
 }: BandedTableProps<T>) => (
   <div className='-mx-1 overflow-x-auto px-1'>
-    <table
-      className='w-full border-separate border-spacing-0 text-xs'
-      aria-label={label}
-    >
+    <table className='w-full border-collapse text-xs' aria-label={label}>
       <thead>
         <tr>
-          {columns.map((column, i) => (
+          {columns.map((column) => (
             <th
               key={column.key}
               scope='col'
               className={cn(
-                'text-subtle-foreground h-12 px-3 text-[10px] font-normal tracking-[0.08em] uppercase',
-                column.align === 'right' ? 'text-right' : 'text-left',
-                i === 0 && 'pl-3',
+                'text-label-foreground h-9 px-3 text-[10px] font-semibold tracking-wide uppercase first:pl-0 last:pr-0',
+                ALIGN[column.align ?? 'left'],
                 column.hideBelow && HIDE[column.hideBelow]
               )}
             >
@@ -54,14 +48,13 @@ export const BandedTable = <T,>({
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={rowKey(row)} className='group'>
+          <tr key={rowKey(row)} className='border-border border-t'>
             {columns.map((column) => (
               <td
                 key={column.key}
                 className={cn(
-                  'group-odd:bg-surface-raised h-14 px-3 whitespace-nowrap',
-                  'first:rounded-l-lg last:rounded-r-lg',
-                  column.align === 'right' ? 'text-right' : 'text-left',
+                  'h-14 px-3 whitespace-nowrap first:pl-0 last:pr-0',
+                  ALIGN[column.align ?? 'left'],
                   column.hideBelow && HIDE[column.hideBelow],
                   column.className
                 )}

@@ -17,19 +17,30 @@ export const RecentCalls = ({
   const columns: BandedColumn<RecentCall>[] = [
     {
       key: 'call',
-      header: 'Call',
-      cell: (c) => `#${shortId(c.callId, runId)}`,
+      header: 'Call & last event',
+      cell: (c) => (
+        <span className='block'>
+          <span className='block text-sm font-medium'>
+            #{shortId(c.callId, runId)}
+          </span>
+          <span className='text-muted-foreground block text-[11px] tabular-nums'>
+            {formatClock(c.lastEventMs)} sim
+          </span>
+        </span>
+      ),
     },
     {
       key: 'outcome',
       header: 'Outcome',
+      align: 'center',
       cell: (c) => <OutcomeBadge outcome={c.outcome} />,
     },
     {
       key: 'agent',
       header: 'Agent',
+      align: 'center',
+      hideBelow: 'sm',
       cell: (c) => (c.agentId ? shortId(c.agentId, runId) : '–'),
-      className: 'text-subtle-foreground',
     },
     {
       key: 'wait',
@@ -38,30 +49,21 @@ export const RecentCalls = ({
       cell: (c) => (
         <span
           className={cn(
-            'tabular-nums',
+            'text-sm font-medium tabular-nums',
             c.waitMs !== null &&
               c.waitMs > SLA_MS &&
-              'text-status-critical font-medium'
+              'text-status-critical-text'
           )}
         >
           {formatDuration(c.waitMs)}
         </span>
       ),
     },
-    {
-      key: 'last',
-      header: 'Last event',
-      align: 'right',
-      hideBelow: 'sm',
-      cell: (c) => (
-        <span className='tabular-nums'>{formatClock(c.lastEventMs)}</span>
-      ),
-      className: 'text-subtle-foreground',
-    },
   ];
 
   return (
     <Panel
+      id='calls'
       title='Recent calls'
       description='Answered or ended, latest activity first'
     >
@@ -70,7 +72,7 @@ export const RecentCalls = ({
           No answered or ended calls yet.
         </p>
       ) : (
-        <div className='max-h-[460px] overflow-y-auto'>
+        <div className='max-h-[420px] overflow-y-auto'>
           <BandedTable
             label='Recent calls'
             columns={columns}

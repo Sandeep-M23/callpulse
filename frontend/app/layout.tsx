@@ -1,14 +1,13 @@
 import type { Metadata } from 'next';
-import { Geist_Mono, Inter_Tight } from 'next/font/google';
+import { Geist_Mono, Inter } from 'next/font/google';
 
-import { ThemeProvider } from '@/context/theme';
 import { TanstackProvider } from '@/context/tanstack';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import './globals.css';
 
-const interTight = Inter_Tight({
-  variable: '--font-inter-tight',
+const inter = Inter({
+  variable: '--font-inter',
   subsets: ['latin'],
 });
 
@@ -22,25 +21,19 @@ export const metadata: Metadata = {
   description: 'Live call center dashboard',
 };
 
+// Light only: the product uses a single white + purple theme.
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang='en'
-      suppressHydrationWarning
-      className={`${interTight.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
+      style={{ colorScheme: 'light' }}
     >
       <body className='flex min-h-full flex-col'>
-        <ThemeProvider
-          attribute='class'
-          defaultTheme='dark'
-          enableSystem
-          disableTransitionOnChange
-        >
-          <TanstackProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-            <Toaster />
-          </TanstackProvider>
-        </ThemeProvider>
+        <TanstackProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+          <Toaster theme='light' />
+        </TanstackProvider>
       </body>
     </html>
   );

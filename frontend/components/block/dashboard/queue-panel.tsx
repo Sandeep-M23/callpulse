@@ -1,4 +1,4 @@
-import { PhoneIncoming } from 'lucide-react';
+import { PhoneIncoming, UserRound } from 'lucide-react';
 import { WaitingCall } from '@/@types/api';
 import { Panel } from '@/components/shared/panel';
 import { TrendPill } from '@/components/shared/trend-pill';
@@ -25,22 +25,23 @@ export const QueuePanel = ({ runId, calls, clockMs }: QueuePanelProps) => {
 
   return (
     <Panel
+      id='queue'
       title='Queue'
       description='Callers on hold, longest first'
       action={
         overSla > 0 ? (
           <TrendPill tone='critical'>{overSla} past 20s</TrendPill>
         ) : (
-          <TrendPill tone='neutral'>{calls.length} waiting</TrendPill>
+          <TrendPill tone='accent'>{calls.length} waiting</TrendPill>
         )
       }
     >
       {calls.length === 0 ? (
-        <p className='text-muted-foreground grid h-full min-h-40 place-items-center text-sm'>
+        <p className='text-muted-foreground grid h-full min-h-24 place-items-center text-sm'>
           No one is waiting.
         </p>
       ) : (
-        <ul className='max-h-[460px] space-y-2 overflow-y-auto'>
+        <ul className='divide-border max-h-[420px] divide-y overflow-y-auto'>
           {calls.map((call) => {
             const wait =
               call.queuedAtMs !== null && clockMs !== null
@@ -50,43 +51,45 @@ export const QueuePanel = ({ runId, calls, clockMs }: QueuePanelProps) => {
             return (
               <li
                 key={call.callId}
-                className='bg-surface-raised space-y-2.5 rounded-lg px-4 py-3'
+                className='space-y-2.5 py-3 first:pt-0 last:pb-0'
               >
-                <div className='flex items-start justify-between gap-3'>
-                  <div className='min-w-0 text-xs'>
-                    <div className='flex items-center gap-2'>
-                      <span className='font-medium'>
-                        #{shortId(call.callId, runId)}
-                      </span>
-                      <span className='text-subtle-foreground truncate tabular-nums'>
-                        {call.from ?? 'Unknown caller'}
-                      </span>
-                    </div>
-                    <div className='text-muted-foreground mt-1 flex items-center gap-1.5'>
-                      {call.queue ?? 'No queue'}
+                <div className='flex items-center gap-3'>
+                  <span className='bg-primary/15 text-primary grid size-8 shrink-0 place-items-center rounded-full'>
+                    <UserRound className='size-4' aria-hidden />
+                  </span>
+                  <div className='min-w-0 flex-1'>
+                    <p className='truncate text-sm font-medium tabular-nums'>
+                      {call.from ?? 'Unknown caller'}
+                    </p>
+                    <p className='text-muted-foreground flex items-center gap-1.5 text-[11px]'>
+                      #{shortId(call.callId, runId)} ·{' '}
+                      {call.queue ?? 'no queue'}
                       {call.ringingAgentId && (
                         <>
                           <span aria-hidden>·</span>
                           <PhoneIncoming className='size-3' aria-hidden />
-                          Ringing {shortId(call.ringingAgentId, runId)}
+                          ringing {shortId(call.ringingAgentId, runId)}
                         </>
                       )}
-                    </div>
+                    </p>
                   </div>
                   <span
                     className={cn(
-                      'shrink-0 text-base font-medium tabular-nums',
-                      late && 'text-status-critical'
+                      'shrink-0 text-sm font-semibold tabular-nums',
+                      late && 'text-status-critical-text'
                     )}
                   >
                     {formatDuration(wait)}
                   </span>
                 </div>
-                <div className='bg-surface-track h-1 rounded-full' aria-hidden>
+                <div
+                  className='bg-surface-track h-1.5 rounded-full'
+                  aria-hidden
+                >
                   <div
                     className={cn(
                       'h-full rounded-full',
-                      late ? 'bg-status-critical' : 'bg-series-waiting'
+                      late ? 'bg-status-critical' : 'bg-primary'
                     )}
                     style={{
                       width: `${wait === null ? 0 : Math.min(wait / SLA_MS, 1) * 100}%`,

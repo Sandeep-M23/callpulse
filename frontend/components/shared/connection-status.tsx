@@ -34,11 +34,13 @@ const STATES: Record<
 interface ConnectionStatusProps {
   state: ConnectionState;
   lastUpdateAt: number | null;
+  className?: string;
 }
 
 export const ConnectionStatus = ({
   state,
   lastUpdateAt,
+  className,
 }: ConnectionStatusProps) => {
   const now = useNow();
   const { label, dot, ring } = STATES[state];
@@ -49,9 +51,10 @@ export const ConnectionStatus = ({
       role='status'
       aria-live='polite'
       className={cn(
-        'bg-surface-raised inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-xs font-medium shadow-[0_1px_3px_#0508114d]',
+        'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-xs font-medium',
         (state === 'reconnecting' || state === 'polling') &&
-          'ring-status-warning/50 ring-1'
+          'border-status-warning bg-status-warning/10',
+        className
       )}
     >
       <span className='relative flex size-2' aria-hidden>
