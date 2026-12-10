@@ -75,6 +75,7 @@ export const RecentCalls = ({ runId, calls, className }: RecentCallsProps) => {
       icon={History}
       description='Answered or ended, latest first'
       className={className}
+      contentClassName='pt-0'
       scroll
       toolbar={
         <FilterChips

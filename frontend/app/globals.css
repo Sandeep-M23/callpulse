@@ -2,6 +2,19 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
+/* Splash loading bar. */
+@theme {
+  --animate-loading-bar: loading-bar 1.2s ease-in-out infinite;
+  @keyframes loading-bar {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(250%);
+    }
+  }
+}
+
 @theme inline {
   --color-series-waiting-text: var(--series-waiting-text);
   --color-label-foreground: var(--label-foreground);
@@ -67,7 +80,7 @@
 :root {
   /* Light only. Palette after the Online Learning dashboard (Figma). */
   --radius: 0.75rem;
-  --background: #ffffff;
+  --background: #f4f5f7;
   --foreground: #202020;
   --card: #ffffff;
   --card-foreground: #202020;
@@ -82,7 +95,7 @@
   --accent: #f4efff;
   --accent-foreground: #5b21d6;
   --destructive: #f13e3e;
-  --border: #ebe8f2;
+  --border: #e7e7ee;
   --input: #cccccccc;
   --ring: #5b21d6;
   --chart-1: #5b21d6;
@@ -104,7 +117,7 @@
   --surface-raised: #f8f6ff;
   --surface-track: #ebe6f7;
   --surface-subtle: #fafafc;
-  --card-shadow: 0 1px 2px #0f0a2a0a, 0 8px 24px #0f0a2a0a;
+  --card-shadow: 0 1px 2px #1018280f, 0 4px 14px #1018280d;
   /* Series validated on white (dataviz checks): brand purple + orange. */
   --series-in-progress: #5b21d6;
   --series-waiting: #eb6834;
@@ -127,5 +140,21 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Thin black scrollbars everywhere. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #1f1f1f transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1f1f1f;
+    border-radius: 9999px;
   }
 }

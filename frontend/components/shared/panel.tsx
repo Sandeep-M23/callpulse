@@ -35,17 +35,18 @@ export const Panel = ({
       className
     )}
   >
-    <header className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b px-5 py-4'>
+    {/* Tinted header band with a solid brand icon, set apart from the content by a rule. */}
+    <header className='bg-surface-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b px-5 py-3.5'>
       <div className='flex min-w-0 items-center gap-3'>
-        <span className='bg-secondary text-primary grid size-9 shrink-0 place-items-center rounded-[10px]'>
+        <span className='bg-primary text-primary-foreground grid size-9 shrink-0 place-items-center rounded-[10px]'>
           <Icon className='size-[18px]' aria-hidden />
         </span>
         <div className='min-w-0'>
-          <h2 className='truncate text-[15px] leading-tight font-semibold'>
+          <h2 className='truncate text-[15px] leading-tight font-semibold tracking-tight'>
             {title}
           </h2>
           {description && (
-            <p className='text-muted-foreground truncate text-xs'>
+            <p className='text-muted-foreground mt-0.5 truncate text-xs'>
               {description}
             </p>
           )}

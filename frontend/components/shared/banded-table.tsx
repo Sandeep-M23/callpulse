@@ -27,15 +27,18 @@ export const BandedTable = <T,>({
   rows,
   rowKey,
 }: BandedTableProps<T>) => (
-  <table className='w-full border-collapse text-xs' aria-label={label}>
-    <thead className='bg-card sticky top-0 z-10'>
+  <table
+    className='w-full border-separate border-spacing-0 text-xs'
+    aria-label={label}
+  >
+    <thead>
       <tr>
         {columns.map((column) => (
           <th
             key={column.key}
             scope='col'
             className={cn(
-              'text-label-foreground h-8 px-3 text-[10px] font-semibold tracking-wide uppercase first:pl-0 last:pr-0',
+              'text-label-foreground bg-card sticky top-0 z-10 h-9 px-3 text-[10px] font-semibold tracking-wide uppercase shadow-[inset_0_-1px_0_var(--border)] first:pl-0 last:pr-0',
               ALIGN[column.align ?? 'left'],
               column.hideBelow && HIDE[column.hideBelow]
             )}
@@ -47,7 +50,7 @@ export const BandedTable = <T,>({
     </thead>
     <tbody>
       {rows.map((row) => (
-        <tr key={rowKey(row)} className='border-border border-t'>
+        <tr key={rowKey(row)} className='[&:not(:first-child)>td]:border-t'>
           {columns.map((column) => (
             <td
               key={column.key}

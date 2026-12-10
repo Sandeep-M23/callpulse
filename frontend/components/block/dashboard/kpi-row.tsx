@@ -22,18 +22,20 @@ interface StatCardProps {
   footer: React.ReactNode;
 }
 
-// Compact brand-purple tile: icon, label, value, one line of context.
+// Compact white tile with a solid brand icon: icon, label, value, one line of context.
 const StatCard = ({ icon: Icon, label, value, footer }: StatCardProps) => (
-  <div className='bg-primary text-primary-foreground flex min-w-0 items-center gap-3 rounded-[16px] px-4 py-3.5'>
-    <span className='grid size-10 shrink-0 place-items-center rounded-full bg-white/15'>
-      <Icon className='size-[18px]' aria-hidden />
+  <div className='bg-card shadow-card flex min-w-0 items-center gap-3.5 rounded-[16px] border px-4 py-3.5'>
+    <span className='bg-primary text-primary-foreground grid size-11 shrink-0 place-items-center rounded-[12px]'>
+      <Icon className='size-5' aria-hidden />
     </span>
     <div className='min-w-0'>
-      <p className='truncate text-xs font-medium text-white/80'>{label}</p>
+      <p className='text-subtle-foreground truncate text-xs font-medium'>
+        {label}
+      </p>
       <p className='text-xl leading-tight font-semibold tabular-nums'>
         {value}
       </p>
-      <p className='truncate text-[11px] text-white/75'>{footer}</p>
+      <p className='text-muted-foreground truncate text-[11px]'>{footer}</p>
     </div>
   </div>
 );
@@ -64,8 +66,9 @@ export const StatCards = ({ snapshot }: { snapshot: RunSnapshot }) => {
               <span
                 className={cn(
                   'font-semibold',
-                  longestWait > SLA_MS &&
-                    'text-white underline decoration-2 underline-offset-2'
+                  longestWait > SLA_MS
+                    ? 'text-status-critical-text'
+                    : 'text-foreground'
                 )}
               >
                 {formatDuration(longestWait)}
@@ -126,63 +129,46 @@ export const ServiceLevelBar = ({
   const fill = Math.min(stats.sla_percent, 100);
 
   return (
+    // One slim row: label + value + state | bullet bar | target and sample size.
     <section
       aria-label='Service level'
-      className='bg-card shadow-card flex flex-col gap-4 rounded-[20px] border px-5 py-4 md:flex-row md:items-center md:gap-8'
+      className='bg-card shadow-card flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[16px] border px-4 py-2.5'
     >
-      <div className='flex shrink-0 items-center gap-3'>
-        <span className='bg-secondary text-primary grid size-10 place-items-center rounded-[10px]'>
-          <Gauge className='size-5' aria-hidden />
+      <div className='flex shrink-0 items-center gap-2.5'>
+        <span className='bg-primary text-primary-foreground grid size-8 place-items-center rounded-[9px]'>
+          <Gauge className='size-4' aria-hidden />
         </span>
-        <div>
-          <p className='text-subtle-foreground text-xs font-medium'>
-            Service level
-          </p>
-          <div className='flex items-center gap-2'>
-            <p className='text-2xl leading-tight font-semibold tabular-nums'>
-              {formatPercent(stats.sla_percent)}
-            </p>
-            <TrendPill tone={tag.tone} icon={tag.icon}>
-              {tag.text}
-            </TrendPill>
-          </div>
-        </div>
+        <span className='text-subtle-foreground text-sm font-medium'>
+          Service level
+        </span>
+        <span className='text-lg font-semibold tabular-nums'>
+          {formatPercent(stats.sla_percent)}
+        </span>
+        <TrendPill tone={tag.tone} icon={tag.icon}>
+          {tag.text}
+        </TrendPill>
       </div>
 
-      <div className='min-w-0 flex-1 space-y-2'>
-        <div className='relative pt-5'>
-          {/* Target marker with its label above the track. */}
-          <span
-            className='text-foreground absolute top-0 -translate-x-1/2 text-[11px] font-semibold whitespace-nowrap'
-            style={{ left: `${slaTarget}%` }}
-          >
-            Target {slaTarget}%
-          </span>
-          <div className='bg-surface-track relative h-2.5 rounded-full'>
-            <div
-              className={cn(
-                'h-full rounded-full',
-                slaState === 'below_target'
-                  ? 'bg-status-critical'
-                  : 'bg-primary'
-              )}
-              style={{ width: `${fill}%` }}
-            />
-            <div
-              className='bg-foreground absolute -top-1 h-[18px] w-0.5 rounded-full'
-              style={{ left: `calc(${slaTarget}% - 1px)` }}
-              aria-hidden
-            />
-          </div>
-        </div>
-        <div className='text-muted-foreground flex justify-between text-[11px]'>
-          <span>
-            Calls answered within 20s, out of {stats.answered + stats.abandoned}{' '}
-            resolved
-          </span>
-          <span className='tabular-nums'>100%</span>
-        </div>
+      <div className='bg-surface-track relative h-2 min-w-40 flex-1 rounded-full'>
+        <div
+          className={cn(
+            'h-full rounded-full',
+            slaState === 'below_target' ? 'bg-status-critical' : 'bg-primary'
+          )}
+          style={{ width: `${fill}%` }}
+        />
+        <div
+          className='bg-foreground absolute -top-1 h-4 w-0.5 rounded-full'
+          style={{ left: `calc(${slaTarget}% - 1px)` }}
+          aria-hidden
+        />
       </div>
+
+      <p className='text-muted-foreground shrink-0 text-xs'>
+        Target{' '}
+        <span className='text-foreground font-semibold'>{slaTarget}%</span> ·
+        answered ≤ 20s · {stats.answered + stats.abandoned} resolved
+      </p>
     </section>
   );
 };
