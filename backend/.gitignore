@@ -1,6 +1,5 @@
 node_modules/
 dist/
-.next/
 coverage/
 logs/
 *.log
@@ -9,4 +8,3 @@ logs/
 !.env.example
 .DS_Store
 *.tsbuildinfo
-next-env.d.ts
