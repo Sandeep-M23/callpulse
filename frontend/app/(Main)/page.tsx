@@ -1,10 +1,13 @@
-import { BackendStatus } from '@/components/shared/backend-status';
+import { Suspense } from 'react';
+import { Dashboard } from '@/components/block/dashboard/dashboard';
+import { Skeleton } from '@/components/ui/skeleton';
 
+// The dashboard reads ?run= and live data, so it renders per request inside
+// Suspense; the skeleton is the prerendered shell.
 export default function Home() {
   return (
-    <div className='flex flex-col gap-4'>
-      <h1 className='text-2xl font-semibold'>Live dashboard</h1>
-      <BackendStatus />
-    </div>
+    <Suspense fallback={<Skeleton className='mx-auto h-96 w-full max-w-7xl' />}>
+      <Dashboard />
+    </Suspense>
   );
 }
