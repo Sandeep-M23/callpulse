@@ -1,13 +1,6 @@
 import { RecentCall } from '@/@types/api';
+import { BandedColumn, BandedTable } from '@/components/shared/banded-table';
 import { Panel } from '@/components/shared/panel';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { formatClock, formatDuration, shortId } from '@/utils/helpers/format';
 import { OutcomeBadge } from './status-badge';
@@ -20,60 +13,72 @@ export const RecentCalls = ({
 }: {
   runId: string;
   calls: RecentCall[];
-}) => (
-  <Panel
-    title='Recent calls'
-    description='Answered or ended, most recent activity first'
-    contentClassName='p-0'
-  >
-    {calls.length === 0 ? (
-      <p className='text-muted-foreground grid min-h-40 place-items-center p-5 text-sm'>
-        No answered or ended calls yet.
-      </p>
-    ) : (
-      <div className='max-h-[360px] overflow-y-auto'>
-        <Table>
-          <TableHeader className='bg-card sticky top-0 z-10'>
-            <TableRow className='hover:bg-transparent'>
-              <TableHead className='pl-5'>Call</TableHead>
-              <TableHead>Outcome</TableHead>
-              <TableHead>Agent</TableHead>
-              <TableHead className='text-right'>Wait</TableHead>
-              <TableHead className='hidden pr-5 text-right sm:table-cell'>
-                Last event
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {calls.map((call) => (
-              <TableRow key={call.callId}>
-                <TableCell className='pl-5 font-mono text-xs'>
-                  {shortId(call.callId, runId)}
-                </TableCell>
-                <TableCell>
-                  <OutcomeBadge outcome={call.outcome} />
-                </TableCell>
-                <TableCell className='text-muted-foreground font-mono text-xs'>
-                  {call.agentId ? shortId(call.agentId, runId) : '–'}
-                </TableCell>
-                <TableCell
-                  className={cn(
-                    'text-right tabular-nums',
-                    call.waitMs !== null &&
-                      call.waitMs > SLA_MS &&
-                      'text-status-critical font-medium'
-                  )}
-                >
-                  {formatDuration(call.waitMs)}
-                </TableCell>
-                <TableCell className='text-muted-foreground hidden pr-5 text-right font-mono text-xs tabular-nums sm:table-cell'>
-                  {formatClock(call.lastEventMs)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    )}
-  </Panel>
-);
+}) => {
+  const columns: BandedColumn<RecentCall>[] = [
+    {
+      key: 'call',
+      header: 'Call',
+      cell: (c) => `#${shortId(c.callId, runId)}`,
+    },
+    {
+      key: 'outcome',
+      header: 'Outcome',
+      cell: (c) => <OutcomeBadge outcome={c.outcome} />,
+    },
+    {
+      key: 'agent',
+      header: 'Agent',
+      cell: (c) => (c.agentId ? shortId(c.agentId, runId) : '–'),
+      className: 'text-subtle-foreground',
+    },
+    {
+      key: 'wait',
+      header: 'Wait',
+      align: 'right',
+      cell: (c) => (
+        <span
+          className={cn(
+            'tabular-nums',
+            c.waitMs !== null &&
+              c.waitMs > SLA_MS &&
+              'text-status-critical font-medium'
+          )}
+        >
+          {formatDuration(c.waitMs)}
+        </span>
+      ),
+    },
+    {
+      key: 'last',
+      header: 'Last event',
+      align: 'right',
+      hideBelow: 'sm',
+      cell: (c) => (
+        <span className='tabular-nums'>{formatClock(c.lastEventMs)}</span>
+      ),
+      className: 'text-subtle-foreground',
+    },
+  ];
+
+  return (
+    <Panel
+      title='Recent calls'
+      description='Answered or ended, latest activity first'
+    >
+      {calls.length === 0 ? (
+        <p className='text-muted-foreground grid min-h-40 place-items-center text-sm'>
+          No answered or ended calls yet.
+        </p>
+      ) : (
+        <div className='max-h-[460px] overflow-y-auto'>
+          <BandedTable
+            label='Recent calls'
+            columns={columns}
+            rows={calls}
+            rowKey={(c) => c.callId}
+          />
+        </div>
+      )}
+    </Panel>
+  );
+};

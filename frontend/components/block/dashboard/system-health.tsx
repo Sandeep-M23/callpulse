@@ -1,28 +1,26 @@
-import { Activity, Inbox } from 'lucide-react';
 import { RunSnapshot } from '@/@types/api';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/utils/helpers/format';
 
-interface MetricProps {
+interface ItemProps {
   label: string;
   value: string | number;
-  /** Highlight as needing attention. */
   attention?: boolean;
 }
 
-const Metric = ({ label, value, attention }: MetricProps) => (
-  <div className='flex items-baseline gap-1.5'>
-    <span className='text-muted-foreground'>{label}</span>
+const Item = ({ label, value, attention }: ItemProps) => (
+  <span className='inline-flex items-baseline gap-1.5'>
+    {label}
     <span
       className={cn(
-        'font-medium tabular-nums',
+        'text-foreground font-medium tabular-nums',
         attention && 'text-status-warning'
       )}
     >
       {attention && <span className='sr-only'>Needs attention: </span>}
       {value}
     </span>
-  </div>
+  </span>
 );
 
 interface SystemHealthProps {
@@ -30,53 +28,44 @@ interface SystemHealthProps {
   pipeline: RunSnapshot['pipeline'];
 }
 
-/** What the vendor sent and how far event processing is behind. */
+/** Template footer row: what the vendor sent and how far processing is behind. */
 export const SystemHealth = ({ delivery, pipeline }: SystemHealthProps) => (
   <footer
     aria-label='System health'
-    className='bg-surface-subtle grid gap-3 rounded-xl border px-5 py-3 text-xs md:grid-cols-[auto_1fr_auto_1fr] md:items-center md:gap-x-6'
+    className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-5 gap-y-2 py-4 text-xs'
   >
-    <span className='flex items-center gap-2 font-medium'>
-      <Inbox className='text-muted-foreground size-3.5' aria-hidden />
-      Webhooks
-    </span>
-    <div className='flex flex-wrap gap-x-5 gap-y-1'>
-      <Metric label='Accepted' value={delivery.accepted} />
-      <Metric label='Duplicates' value={delivery.duplicate} />
-      <Metric label='Unknown types' value={delivery.ignored} />
-      <Metric
-        label='Malformed'
-        value={delivery.rejectedInvalid}
-        attention={delivery.rejectedInvalid > 0}
+    <span className='text-subtle-foreground font-medium'>Webhooks</span>
+    <Item label='Accepted' value={delivery.accepted} />
+    <Item label='Duplicates' value={delivery.duplicate} />
+    <Item label='Unknown types' value={delivery.ignored} />
+    <Item
+      label='Malformed'
+      value={delivery.rejectedInvalid}
+      attention={delivery.rejectedInvalid > 0}
+    />
+    <Item
+      label='Bad signatures (1h)'
+      value={delivery.rejectedSignatureLastHour}
+      attention={delivery.rejectedSignatureLastHour > 0}
+    />
+    <span className='bg-border hidden h-3 w-px sm:block' aria-hidden />
+    <span className='text-subtle-foreground font-medium'>Processing</span>
+    <Item
+      label='Backlog'
+      value={pipeline.pending}
+      attention={pipeline.pending > 0}
+    />
+    {pipeline.oldestPendingAgeMs !== null && (
+      <Item
+        label='Oldest'
+        value={formatDuration(pipeline.oldestPendingAgeMs)}
+        attention
       />
-      <Metric
-        label='Bad signatures (1h)'
-        value={delivery.rejectedSignatureLastHour}
-        attention={delivery.rejectedSignatureLastHour > 0}
-      />
-    </div>
-    <span className='flex items-center gap-2 font-medium'>
-      <Activity className='text-muted-foreground size-3.5' aria-hidden />
-      Processing
-    </span>
-    <div className='flex flex-wrap gap-x-5 gap-y-1'>
-      <Metric
-        label='Backlog'
-        value={pipeline.pending}
-        attention={pipeline.pending > 0}
-      />
-      {pipeline.oldestPendingAgeMs !== null && (
-        <Metric
-          label='Oldest'
-          value={formatDuration(pipeline.oldestPendingAgeMs)}
-          attention
-        />
-      )}
-      <Metric
-        label='Quarantined'
-        value={pipeline.quarantined}
-        attention={pipeline.quarantined > 0}
-      />
-    </div>
+    )}
+    <Item
+      label='Quarantined'
+      value={pipeline.quarantined}
+      attention={pipeline.quarantined > 0}
+    />
   </footer>
 );

@@ -49,8 +49,9 @@ export const ConnectionStatus = ({
       role='status'
       aria-live='polite'
       className={cn(
-        'inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium',
-        state !== 'live' && state !== 'connecting' && 'border-status-warning/50'
+        'bg-surface-raised inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-xs font-medium shadow-[0_1px_3px_#0508114d]',
+        (state === 'reconnecting' || state === 'polling') &&
+          'ring-status-warning/50 ring-1'
       )}
     >
       <span className='relative flex size-2' aria-hidden>
@@ -64,7 +65,7 @@ export const ConnectionStatus = ({
       {label}
       {state !== 'live' && since !== null && (
         <span className='text-muted-foreground tabular-nums'>
-          · {formatDuration(since)} since update
+          · {formatDuration(since)} ago
         </span>
       )}
     </div>

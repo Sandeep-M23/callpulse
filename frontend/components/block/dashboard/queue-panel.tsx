@@ -1,6 +1,7 @@
 import { PhoneIncoming } from 'lucide-react';
 import { WaitingCall } from '@/@types/api';
 import { Panel } from '@/components/shared/panel';
+import { TrendPill } from '@/components/shared/trend-pill';
 import { cn } from '@/lib/utils';
 import { formatDuration, shortId } from '@/utils/helpers/format';
 
@@ -25,19 +26,21 @@ export const QueuePanel = ({ runId, calls, clockMs }: QueuePanelProps) => {
   return (
     <Panel
       title='Queue'
-      description={
-        calls.length
-          ? `${calls.length} waiting${overSla ? ` · ${overSla} past 20s` : ''}`
-          : 'Callers on hold, longest first'
+      description='Callers on hold, longest first'
+      action={
+        overSla > 0 ? (
+          <TrendPill tone='critical'>{overSla} past 20s</TrendPill>
+        ) : (
+          <TrendPill tone='neutral'>{calls.length} waiting</TrendPill>
+        )
       }
-      contentClassName='p-0'
     >
       {calls.length === 0 ? (
-        <p className='text-muted-foreground grid h-full min-h-40 place-items-center p-5 text-sm'>
+        <p className='text-muted-foreground grid h-full min-h-40 place-items-center text-sm'>
           No one is waiting.
         </p>
       ) : (
-        <ul className='max-h-[280px] divide-y overflow-y-auto'>
+        <ul className='max-h-[460px] space-y-2 overflow-y-auto'>
           {calls.map((call) => {
             const wait =
               call.queuedAtMs !== null && clockMs !== null
@@ -45,18 +48,21 @@ export const QueuePanel = ({ runId, calls, clockMs }: QueuePanelProps) => {
                 : null;
             const late = wait !== null && wait > SLA_MS;
             return (
-              <li key={call.callId} className='space-y-2 px-5 py-3'>
-                <div className='flex items-baseline justify-between gap-3'>
-                  <div className='min-w-0'>
-                    <div className='flex items-center gap-2 text-sm font-medium'>
-                      <span className='font-mono text-xs'>
-                        {shortId(call.callId, runId)}
+              <li
+                key={call.callId}
+                className='bg-surface-raised space-y-2.5 rounded-lg px-4 py-3'
+              >
+                <div className='flex items-start justify-between gap-3'>
+                  <div className='min-w-0 text-xs'>
+                    <div className='flex items-center gap-2'>
+                      <span className='font-medium'>
+                        #{shortId(call.callId, runId)}
                       </span>
-                      <span className='text-muted-foreground truncate text-xs font-normal tabular-nums'>
+                      <span className='text-subtle-foreground truncate tabular-nums'>
                         {call.from ?? 'Unknown caller'}
                       </span>
                     </div>
-                    <div className='text-muted-foreground flex items-center gap-1.5 text-xs'>
+                    <div className='text-muted-foreground mt-1 flex items-center gap-1.5'>
                       {call.queue ?? 'No queue'}
                       {call.ringingAgentId && (
                         <>
@@ -67,16 +73,16 @@ export const QueuePanel = ({ runId, calls, clockMs }: QueuePanelProps) => {
                       )}
                     </div>
                   </div>
-                  <div
+                  <span
                     className={cn(
-                      'shrink-0 text-sm font-semibold tabular-nums',
+                      'shrink-0 text-base font-medium tabular-nums',
                       late && 'text-status-critical'
                     )}
                   >
                     {formatDuration(wait)}
-                  </div>
+                  </span>
                 </div>
-                <div className='bg-muted h-1 rounded-full' aria-hidden>
+                <div className='bg-surface-track h-1 rounded-full' aria-hidden>
                   <div
                     className={cn(
                       'h-full rounded-full',
