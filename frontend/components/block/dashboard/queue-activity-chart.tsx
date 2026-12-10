@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -12,24 +11,14 @@ import {
 } from 'recharts';
 import { RunSnapshot } from '@/@types/api';
 import { Panel } from '@/components/shared/panel';
-import { SegmentedControl } from '@/components/shared/segmented-control';
+import { Tone, TONES } from '@/components/shared/tones';
 import { cn } from '@/lib/utils';
 import { formatClock } from '@/utils/helpers/format';
 
-const SERIES = [
-  {
-    key: 'inProgress',
-    label: 'In progress',
-    color: 'var(--series-in-progress)',
-  },
-  { key: 'waiting', label: 'Waiting', color: 'var(--series-waiting)' },
-] as const;
-
-type View = 'both' | 'inProgress' | 'waiting';
-const VIEWS: { value: View; label: string }[] = [
-  { value: 'both', label: 'Both' },
-  { value: 'inProgress', label: 'In progress' },
-  { value: 'waiting', label: 'Waiting' },
+// Both series always on: two lines don't need a filter.
+const SERIES: { key: 'inProgress' | 'waiting'; label: string; tone: Tone }[] = [
+  { key: 'inProgress', label: 'In progress', tone: 'progress' },
+  { key: 'waiting', label: 'Waiting', tone: 'waiting' },
 ];
 
 const TEN_MINUTES_MS = 10 * 60_000;
@@ -47,34 +36,35 @@ const ChartTooltip = ({ active, label, payload }: TooltipContentProps) => {
       <div className='text-muted-foreground text-xs font-medium'>
         {formatClock(label)} sim
       </div>
-      {SERIES.filter((s) => payload.some((p) => p.dataKey === s.key)).map(
-        (series) => (
-          <div
-            key={series.key}
-            className='flex items-center justify-between gap-6 text-xs'
-          >
-            <span className='text-subtle-foreground flex items-center gap-1.5'>
-              <span
-                className='size-2 rounded-full'
-                style={{ background: series.color }}
-              />
-              {series.label}
-            </span>
-            <span className='text-sm font-semibold tabular-nums'>
-              {payload.find((p) => p.dataKey === series.key)?.value ?? 0}
-            </span>
-          </div>
-        )
-      )}
+      {SERIES.map((series) => (
+        <div
+          key={series.key}
+          className='flex items-center justify-between gap-6 text-xs'
+        >
+          <span className='text-subtle-foreground flex items-center gap-1.5'>
+            <span
+              className={cn('size-2 rounded-full', TONES[series.tone].mark)}
+            />
+            {series.label}
+          </span>
+          <span className='text-sm font-semibold tabular-nums'>
+            {payload.find((p) => p.dataKey === series.key)?.value ?? 0}
+          </span>
+        </div>
+      ))}
     </div>
   );
 };
 
-/** Queue depth and calls in progress over sim time, with the run's call mix below. */
-export const QueueActivityChart = ({ snapshot }: { snapshot: RunSnapshot }) => {
-  const [view, setView] = useState<View>('both');
+/** Calls in progress and waiting over sim time, with the run's call mix below. */
+export const QueueActivityChart = ({
+  snapshot,
+  className,
+}: {
+  snapshot: RunSnapshot;
+  className?: string;
+}) => {
   const { timeline, stats } = snapshot;
-  const visible = SERIES.filter((s) => view === 'both' || s.key === view);
   const span = timeline.length
     ? timeline[timeline.length - 1].atMs - timeline[0].atMs
     : 0;
@@ -82,79 +72,62 @@ export const QueueActivityChart = ({ snapshot }: { snapshot: RunSnapshot }) => {
   const tickFormat = (value: number) =>
     span < TEN_MINUTES_MS ? formatClock(value) : formatClock(value).slice(0, 5);
 
-  const segments = [
-    { label: 'Waiting', value: stats.waiting, className: 'bg-series-waiting' },
-    {
-      label: 'In progress',
-      value: stats.in_progress,
-      className: 'bg-series-in-progress',
-    },
+  const segments: { label: string; value: number; tone: Tone }[] = [
+    { label: 'Waiting', value: stats.waiting, tone: 'waiting' },
+    { label: 'In progress', value: stats.in_progress, tone: 'progress' },
     {
       label: 'Completed',
       value: stats.answered - stats.in_progress,
-      className: 'bg-status-good',
+      tone: 'good',
     },
-    {
-      label: 'Abandoned',
-      value: stats.abandoned,
-      className: 'bg-status-critical',
-    },
+    { label: 'Abandoned', value: stats.abandoned, tone: 'critical' },
   ];
   const other = Math.max(
     0,
     stats.total_calls - segments.reduce((sum, s) => sum + s.value, 0)
   );
   if (other)
-    segments.push({
-      label: 'Unanswered',
-      value: other,
-      className: 'bg-status-warning',
-    });
+    segments.push({ label: 'Unanswered', value: other, tone: 'warning' });
 
   return (
     <Panel
-      id='activity'
       title='Queue activity'
-      description='Calls in progress and waiting over simulated time'
+      meta='sim time'
+      className={className}
       action={
-        <SegmentedControl
-          label='Series shown'
-          value={view}
-          options={VIEWS}
-          onChange={setView}
-        />
+        <ul className='flex gap-4 text-xs' aria-label='Legend'>
+          {SERIES.map((series) => (
+            <li
+              key={series.key}
+              className='text-subtle-foreground flex items-center gap-1.5'
+            >
+              <span
+                className={cn(
+                  'h-0.5 w-3.5 rounded-full',
+                  TONES[series.tone].mark
+                )}
+              />
+              {series.label}
+            </li>
+          ))}
+        </ul>
       }
-      contentClassName='space-y-5'
+      contentClassName='flex flex-col gap-4'
     >
-      <ul className='flex gap-5 text-xs' aria-label='Legend'>
-        {SERIES.map((series) => (
-          <li
-            key={series.key}
-            className='text-subtle-foreground flex items-center gap-1.5'
-          >
-            <span
-              className='size-2 rounded-full'
-              style={{ background: series.color }}
-            />
-            {series.label}
-          </li>
-        ))}
-      </ul>
-
       {timeline.length < 2 ? (
-        <div className='text-muted-foreground grid h-60 place-items-center text-sm'>
+        <div className='text-muted-foreground grid min-h-40 flex-1 place-items-center text-sm xl:min-h-0'>
           Activity appears once calls start arriving.
         </div>
       ) : (
         <div
-          className='-mx-2 h-60'
+          className='-mx-2 min-h-40 flex-1 xl:min-h-0'
           role='img'
           aria-label='Area chart of calls in progress and waiting over simulated time'
         >
           <ResponsiveContainer width='100%' height='100%'>
             <AreaChart
               data={timeline}
-              margin={{ top: 8, right: 8, bottom: 0, left: -20 }}
+              margin={{ top: 4, right: 8, bottom: 0, left: -24 }}
             >
               <defs>
                 {SERIES.map((series) => (
@@ -168,12 +141,12 @@ export const QueueActivityChart = ({ snapshot }: { snapshot: RunSnapshot }) => {
                   >
                     <stop
                       offset='0%'
-                      stopColor={series.color}
-                      stopOpacity={0.22}
+                      stopColor={TONES[series.tone].stroke}
+                      stopOpacity={0.2}
                     />
                     <stop
                       offset='100%'
-                      stopColor={series.color}
+                      stopColor={TONES[series.tone].stroke}
                       stopOpacity={0}
                     />
                   </linearGradient>
@@ -190,7 +163,7 @@ export const QueueActivityChart = ({ snapshot }: { snapshot: RunSnapshot }) => {
                 tickLine={false}
                 axisLine={false}
                 minTickGap={48}
-                dy={8}
+                dy={6}
               />
               <YAxis
                 allowDecimals={false}
@@ -207,21 +180,21 @@ export const QueueActivityChart = ({ snapshot }: { snapshot: RunSnapshot }) => {
                 }}
                 isAnimationActive={false}
               />
-              {visible.map((series) => (
+              {SERIES.map((series) => (
                 <Area
                   key={series.key}
                   dataKey={series.key}
                   name={series.label}
                   type='stepAfter'
-                  stroke={series.color}
+                  stroke={TONES[series.tone].stroke}
                   strokeWidth={2}
                   fill={`url(#fill-${series.key})`}
                   dot={false}
                   activeDot={{
-                    r: 5,
+                    r: 4,
                     strokeWidth: 2,
                     stroke: '#ffffff',
-                    fill: series.color,
+                    fill: TONES[series.tone].stroke,
                   }}
                   isAnimationActive={false}
                 />
@@ -231,15 +204,17 @@ export const QueueActivityChart = ({ snapshot }: { snapshot: RunSnapshot }) => {
         </div>
       )}
 
-      <div className='border-border space-y-3 border-t pt-4'>
-        <div className='flex items-baseline justify-between'>
-          <h3 className='text-sm font-medium'>Calls in this run</h3>
-          <span className='text-lg font-semibold tabular-nums'>
+      <div className='space-y-2.5'>
+        <div className='flex items-baseline justify-between text-xs'>
+          <span className='text-subtle-foreground font-medium'>
+            Calls in this run
+          </span>
+          <span className='text-sm font-semibold tabular-nums'>
             {stats.total_calls}
           </span>
         </div>
         <div
-          className='bg-surface-track flex h-1.5 gap-0.5 overflow-hidden rounded-full'
+          className='bg-surface-track flex h-2 gap-0.5 overflow-hidden rounded-full'
           role='img'
           aria-label={segments.map((s) => `${s.label} ${s.value}`).join(', ')}
         >
@@ -251,21 +226,21 @@ export const QueueActivityChart = ({ snapshot }: { snapshot: RunSnapshot }) => {
                   key={s.label}
                   className={cn(
                     'h-full first:rounded-l-full last:rounded-r-full',
-                    s.className
+                    TONES[s.tone].mark
                   )}
                   style={{ width: `${(s.value / stats.total_calls) * 100}%` }}
                   title={`${s.label}: ${s.value}`}
                 />
               ))}
         </div>
-        <ul className='flex flex-wrap gap-x-5 gap-y-2 text-xs'>
+        <ul className='flex flex-wrap gap-x-4 gap-y-1 text-xs'>
           {segments.map((s) => (
             <li
               key={s.label}
               className='text-subtle-foreground flex items-center gap-1.5'
             >
               <span
-                className={cn('size-2 rounded-full', s.className)}
+                className={cn('size-2 rounded-full', TONES[s.tone].mark)}
                 aria-hidden
               />
               {s.label}

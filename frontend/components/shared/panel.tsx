@@ -2,42 +2,53 @@ import { cn } from '@/lib/utils';
 
 interface PanelProps {
   title: string;
-  description?: React.ReactNode;
-  /** Right side of the header: a link, control or legend. */
+  /** Small count or note beside the title. */
+  meta?: React.ReactNode;
+  /** Right side of the header: a tag, legend or control. */
   action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
   contentClassName?: string;
-  id?: string;
+  /** Let the body scroll inside the card instead of growing the page. */
+  scroll?: boolean;
 }
 
-/** Template card: white, 20px radius, soft long shadow, no border. */
+/** The one card shape: white, 20px radius, soft shadow, fills its grid cell. */
 export const Panel = ({
   title,
-  description,
+  meta,
   action,
   children,
   className,
   contentClassName,
-  id,
+  scroll,
 }: PanelProps) => (
   <section
-    id={id}
     aria-label={title}
     className={cn(
-      'bg-card text-card-foreground shadow-card flex min-w-0 scroll-mt-28 flex-col gap-5 rounded-[20px] p-5 sm:p-6',
+      'bg-card text-card-foreground shadow-card flex min-h-0 min-w-0 flex-col gap-4 rounded-[20px] p-5',
       className
     )}
   >
-    <header className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
-      <div className='min-w-0 space-y-1'>
-        <h2 className='text-base font-medium'>{title}</h2>
-        {description && (
-          <p className='text-muted-foreground text-xs'>{description}</p>
+    <header className='flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-2'>
+      <h2 className='flex items-baseline gap-2 text-[15px] font-semibold'>
+        {title}
+        {meta !== undefined && (
+          <span className='text-muted-foreground text-xs font-medium tabular-nums'>
+            {meta}
+          </span>
         )}
-      </div>
+      </h2>
       {action}
     </header>
-    <div className={cn('min-h-0 flex-1', contentClassName)}>{children}</div>
+    <div
+      className={cn(
+        'min-h-0 flex-1',
+        scroll && '-mr-2 overflow-y-auto pr-2',
+        contentClassName
+      )}
+    >
+      {children}
+    </div>
   </section>
 );

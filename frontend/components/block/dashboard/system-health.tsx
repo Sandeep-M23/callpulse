@@ -1,4 +1,5 @@
 import { RunSnapshot } from '@/@types/api';
+import { TONES } from '@/components/shared/tones';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/utils/helpers/format';
 
@@ -9,12 +10,12 @@ interface ItemProps {
 }
 
 const Item = ({ label, value, attention }: ItemProps) => (
-  <span className='inline-flex items-baseline gap-1.5'>
+  <span className='inline-flex items-baseline gap-1 whitespace-nowrap'>
     {label}
     <span
       className={cn(
         'text-foreground font-semibold tabular-nums',
-        attention && 'text-status-warning-text'
+        attention && TONES.warning.text
       )}
     >
       {attention && <span className='sr-only'>Needs attention: </span>}
@@ -28,11 +29,11 @@ interface SystemHealthProps {
   pipeline: RunSnapshot['pipeline'];
 }
 
-/** What the vendor sent and how far event processing is behind. */
+/** One thin line: what the vendor sent and how far processing is behind. */
 export const SystemHealth = ({ delivery, pipeline }: SystemHealthProps) => (
   <footer
     aria-label='System health'
-    className='text-muted-foreground flex flex-wrap items-center justify-center gap-x-5 gap-y-2 py-3 text-xs'
+    className='text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[11px]'
   >
     <span className='text-label-foreground font-semibold uppercase'>
       Webhooks
@@ -50,7 +51,7 @@ export const SystemHealth = ({ delivery, pipeline }: SystemHealthProps) => (
       value={delivery.rejectedSignatureLastHour}
       attention={delivery.rejectedSignatureLastHour > 0}
     />
-    <span className='bg-border hidden h-3 w-px sm:block' aria-hidden />
+    <span className='bg-border h-3 w-px' aria-hidden />
     <span className='text-label-foreground font-semibold uppercase'>
       Processing
     </span>

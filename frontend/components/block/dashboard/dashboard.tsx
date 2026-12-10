@@ -8,26 +8,29 @@ import { useLiveRun } from '@/hooks/useLiveRun';
 import { useSelectedRun } from '@/hooks/useSelectedRun';
 import { slaThresholdAtom } from '@/store/atoms/dashboard';
 import { formatPercent } from '@/utils/helpers/format';
-import { AgentsColumn } from './agents-column';
+import { AgentsPanel } from './agents-panel';
 import { EmptyState } from './empty-state';
-import { HeroCard, SLA_MIN_RESOLVED_CALLS, SlaState } from './hero-card';
+import { KpiRow } from './kpi-row';
 import { QueueActivityChart } from './queue-activity-chart';
 import { QueuePanel } from './queue-panel';
 import { RecentCalls } from './recent-calls';
 import { Sidebar } from './sidebar';
-import { StatCards } from './stat-cards';
+import { slaStateOf } from './sla';
 import { SystemHealth } from './system-health';
 import { TopBar } from './top-bar';
 
 export const DashboardSkeleton = () => (
-  <div className='space-y-5' aria-busy aria-label='Loading run'>
-    <Skeleton className='h-44 rounded-[20px]' />
-    <div className='grid gap-3 sm:grid-cols-2 2xl:grid-cols-4'>
-      {Array.from({ length: 4 }, (_, i) => (
-        <Skeleton key={i} className='h-16 rounded-xl' />
+  <div
+    className='flex min-h-0 flex-1 flex-col gap-4'
+    aria-busy
+    aria-label='Loading run'
+  >
+    <div className='grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5'>
+      {Array.from({ length: 5 }, (_, i) => (
+        <Skeleton key={i} className='h-[104px] rounded-[20px]' />
       ))}
     </div>
-    <Skeleton className='h-96 rounded-[20px]' />
+    <Skeleton className='min-h-80 flex-1 rounded-[20px]' />
   </div>
 );
 
@@ -45,15 +48,7 @@ export const Dashboard = () => {
     useLiveRun(selectedRunId);
   const [slaTarget, setSlaTarget] = useAtom(slaThresholdAtom);
   const [runQuery, setRunQuery] = useState('');
-
-  const stats = snapshot?.stats;
-  const resolved = stats ? stats.answered + stats.abandoned : 0;
-  const slaState: SlaState =
-    !stats || resolved < SLA_MIN_RESOLVED_CALLS
-      ? 'insufficient'
-      : stats.sla_percent < slaTarget
-        ? 'below_target'
-        : 'on_target';
+  const slaState = slaStateOf(snapshot?.stats, slaTarget);
 
   // Toast once when a run drops below target, not on every update.
   const breachedRun = useRef<string | null>(null);
@@ -75,7 +70,8 @@ export const Dashboard = () => {
   const noRuns = !runsLoading && !runsError && runs.length === 0;
 
   return (
-    <div className='mx-auto flex w-full max-w-[1600px] gap-6 p-4 sm:p-5'>
+    // Desktop: exactly one screen; long lists scroll inside their own cards.
+    <div className='mx-auto flex w-full max-w-[1680px] gap-5 p-4 sm:p-5 xl:h-screen xl:overflow-hidden'>
       <Sidebar
         runs={runs}
         runQuery={runQuery}
@@ -86,7 +82,7 @@ export const Dashboard = () => {
         lastUpdateAt={lastUpdateAt}
       />
 
-      <div className='flex min-w-0 flex-1 flex-col gap-6 lg:-mt-5'>
+      <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-4'>
         <TopBar
           runs={runs}
           selectedRunId={selectedRunId}
@@ -98,68 +94,63 @@ export const Dashboard = () => {
           connection={connection}
           lastUpdateAt={lastUpdateAt}
           clockMs={snapshot?.clockMs ?? null}
-          hasSnapshot={Boolean(snapshot)}
         />
 
-        <div className='flex min-w-0 flex-col gap-6 xl:flex-row xl:items-start'>
-          <main className='flex min-w-0 flex-1 flex-col gap-6'>
-            {runsError && !snapshot && (
-              <p className='bg-status-critical/10 text-status-critical-text rounded-xl px-5 py-4 text-sm'>
-                Cannot reach the API. Retrying in the background.
-              </p>
-            )}
-            {noRuns && <EmptyState />}
-            {selectedRunId && isLoading && <DashboardSkeleton />}
-            {error && !snapshot && (
-              <p className='text-muted-foreground text-sm'>
-                Could not load this run. Retrying.
-              </p>
-            )}
+        {runsError && !snapshot && (
+          <p className='bg-status-critical/10 text-status-critical-text rounded-xl px-5 py-4 text-sm'>
+            Cannot reach the API. Retrying in the background.
+          </p>
+        )}
+        {noRuns && <EmptyState />}
+        {selectedRunId && isLoading && <DashboardSkeleton />}
+        {error && !snapshot && (
+          <p className='text-muted-foreground text-sm'>
+            Could not load this run. Retrying.
+          </p>
+        )}
 
-            {snapshot && stats && (
-              <>
-                <HeroCard
-                  snapshot={snapshot}
-                  slaTarget={slaTarget}
-                  slaState={slaState}
-                />
-                <StatCards stats={stats} />
-                <QueueActivityChart snapshot={snapshot} />
-                <div className='grid gap-6 2xl:grid-cols-5'>
-                  <div className='min-w-0 2xl:col-span-2 [&>section]:h-full'>
-                    <QueuePanel
-                      runId={snapshot.runId}
-                      calls={snapshot.waiting}
-                      clockMs={snapshot.clockMs}
-                    />
-                  </div>
-                  <div className='min-w-0 2xl:col-span-3 [&>section]:h-full'>
-                    <RecentCalls
-                      runId={snapshot.runId}
-                      calls={snapshot.recent}
-                    />
-                  </div>
-                </div>
-                <SystemHealth
-                  delivery={snapshot.delivery}
-                  pipeline={snapshot.pipeline}
-                />
-              </>
-            )}
-          </main>
+        {snapshot && (
+          <main className='flex min-h-0 flex-1 flex-col gap-4'>
+            <KpiRow
+              snapshot={snapshot}
+              slaTarget={slaTarget}
+              slaState={slaState}
+            />
 
-          {snapshot && (
-            <div className='xl:w-[300px] xl:shrink-0'>
-              <div className='xl:sticky xl:top-28'>
-                <AgentsColumn
-                  runId={snapshot.runId}
-                  agents={snapshot.agents}
-                  clockMs={snapshot.clockMs}
-                />
-              </div>
+            {/*
+              xl+: chart | queue | agents (agents spans both rows)
+                   recent calls (chart + queue width) | agents
+            */}
+            <div className='grid min-h-0 flex-1 gap-4 md:grid-cols-2 xl:grid-cols-12 xl:grid-rows-[minmax(0,1.15fr)_minmax(0,1fr)]'>
+              <QueueActivityChart
+                snapshot={snapshot}
+                className='min-h-80 md:col-span-2 xl:col-span-6 xl:min-h-0'
+              />
+              <QueuePanel
+                runId={snapshot.runId}
+                calls={snapshot.waiting}
+                clockMs={snapshot.clockMs}
+                className='max-h-96 xl:col-span-3 xl:max-h-none'
+              />
+              <AgentsPanel
+                runId={snapshot.runId}
+                agents={snapshot.agents}
+                clockMs={snapshot.clockMs}
+                className='max-h-[32rem] xl:col-span-3 xl:row-span-2 xl:max-h-none'
+              />
+              <RecentCalls
+                runId={snapshot.runId}
+                calls={snapshot.recent}
+                className='max-h-96 md:col-span-2 xl:col-span-9 xl:max-h-none'
+              />
             </div>
-          )}
-        </div>
+
+            <SystemHealth
+              delivery={snapshot.delivery}
+              pipeline={snapshot.pipeline}
+            />
+          </main>
+        )}
       </div>
     </div>
   );

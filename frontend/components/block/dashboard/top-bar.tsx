@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  Activity,
-  Clock,
-  Hourglass,
-  LayoutDashboard,
-  PhoneCall,
-  Settings,
-  Users,
-} from 'lucide-react';
+import { Clock, Settings } from 'lucide-react';
 import { RunSummary } from '@/@types/api';
 import { ConnectionStatus } from '@/components/shared/connection-status';
 import { Logo } from '@/components/shared/logo';
@@ -26,19 +18,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useActiveSection } from '@/hooks/useActiveSection';
 import { ConnectionState } from '@/hooks/useLiveRun';
-import { cn } from '@/lib/utils';
 import { formatClock } from '@/utils/helpers/format';
-import { SLA_TARGET_OPTIONS } from './hero-card';
-
-export const SECTIONS = [
-  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'activity', label: 'Queue activity', icon: Activity },
-  { id: 'queue', label: 'Queue', icon: Hourglass },
-  { id: 'calls', label: 'Recent calls', icon: PhoneCall },
-  { id: 'agents', label: 'Agents', icon: Users },
-] as const;
+import { SLA_TARGET_OPTIONS } from './sla';
 
 interface TopBarProps {
   runs: RunSummary[];
@@ -51,7 +33,6 @@ interface TopBarProps {
   connection: ConnectionState;
   lastUpdateAt: number | null;
   clockMs: number | null;
-  hasSnapshot: boolean;
 }
 
 type SettingsProps = Pick<
@@ -70,7 +51,7 @@ const SettingsButton = ({
       <button
         type='button'
         aria-label='Settings'
-        className='hover:bg-muted focus-visible:ring-ring data-[state=open]:bg-secondary data-[state=open]:text-primary grid size-10 shrink-0 place-items-center rounded-full border outline-none focus-visible:ring-2'
+        className='bg-card shadow-card hover:text-primary focus-visible:ring-ring data-[state=open]:text-primary grid size-10 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2'
       >
         <Settings className='size-4' aria-hidden />
       </button>
@@ -123,7 +104,7 @@ const SettingsButton = ({
   </Popover>
 );
 
-/** Sticky bar: overview links (current section highlighted), sim clock, settings. */
+/** Page title and current run on the left; sim clock and settings on the right. */
 export const TopBar = ({
   runs,
   selectedRunId,
@@ -131,76 +112,47 @@ export const TopBar = ({
   connection,
   lastUpdateAt,
   clockMs,
-  hasSnapshot,
   ...settings
-}: TopBarProps) => {
-  const [active, selectSection] = useActiveSection(
-    SECTIONS.map((s) => s.id),
-    hasSnapshot
-  );
+}: TopBarProps) => (
+  <header className='flex shrink-0 flex-col gap-3'>
+    {/* Phones: the sidebar is hidden, so brand, status and run picker live here. */}
+    <div className='flex items-center justify-between gap-3 lg:hidden'>
+      <Logo />
+      <ConnectionStatus state={connection} lastUpdateAt={lastUpdateAt} />
+    </div>
+    <div className='lg:hidden'>
+      <Select value={selectedRunId ?? undefined} onValueChange={onSelectRun}>
+        <SelectTrigger
+          aria-label='Run'
+          className='bg-card h-11 w-full rounded-[12px] text-xs'
+        >
+          <SelectValue placeholder='No runs yet' />
+        </SelectTrigger>
+        <SelectContent>
+          {runs.map((run) => (
+            <SelectItem key={run.runId} value={run.runId} className='text-xs'>
+              {run.runId}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
 
-  return (
-    <header className='bg-background/90 sticky top-0 z-30 -mx-4 flex flex-col gap-3 px-4 py-3 backdrop-blur sm:-mx-5 sm:px-5 lg:mx-0 lg:px-0 lg:pt-5'>
-      {/* Phones: the sidebar is hidden, so brand, run picker and status live here. */}
-      <div className='flex items-center justify-between gap-3 lg:hidden'>
-        <Logo />
-        <ConnectionStatus state={connection} lastUpdateAt={lastUpdateAt} />
+    <div className='flex items-center justify-between gap-4'>
+      <div className='min-w-0'>
+        <h1 className='text-xl font-semibold tracking-tight'>
+          Live operations
+        </h1>
+        <p className='text-muted-foreground truncate text-xs'>
+          {selectedRunId ? `Run ${selectedRunId}` : 'No run selected'}
+        </p>
       </div>
-      <div className='lg:hidden'>
-        <Select value={selectedRunId ?? undefined} onValueChange={onSelectRun}>
-          <SelectTrigger
-            aria-label='Run'
-            className='h-11 w-full rounded-[12px] text-xs'
-          >
-            <SelectValue placeholder='No runs yet' />
-          </SelectTrigger>
-          <SelectContent>
-            {runs.map((run) => (
-              <SelectItem key={run.runId} value={run.runId} className='text-xs'>
-                {run.runId}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className='bg-card shadow-card flex items-center gap-3 rounded-[20px] p-2 pl-3'>
-        <nav aria-label='Overview' className='min-w-0 flex-1 overflow-x-auto'>
-          <ul className='flex items-center gap-1'>
-            {SECTIONS.map((section) => {
-              const Icon = section.icon;
-              const isActive = hasSnapshot && active === section.id;
-              return (
-                <li key={section.id} className='shrink-0'>
-                  <a
-                    href={`#${section.id}`}
-                    aria-current={isActive ? 'location' : undefined}
-                    onClick={() => selectSection(section.id)}
-                    title={section.label}
-                    className={cn(
-                      'focus-visible:ring-ring flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-2',
-                      isActive
-                        ? 'bg-secondary text-primary'
-                        : 'text-foreground hover:text-primary'
-                    )}
-                  >
-                    <Icon className='size-4' aria-hidden />
-                    {/* Icon-only on phones so all five links fit. */}
-                    <span className='sr-only sm:not-sr-only'>
-                      {section.label}
-                    </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
+      <div className='flex shrink-0 items-center gap-3'>
         <div
-          className='hidden h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-xs sm:inline-flex'
+          className='bg-card shadow-card inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs'
           title='Simulated time: the latest event time seen in this run'
         >
-          <Clock className='text-muted-foreground size-3.5' aria-hidden />
+          <Clock className='text-primary size-3.5' aria-hidden />
           <span className='sr-only'>Simulated time</span>
           <span className='font-semibold tabular-nums'>
             {formatClock(clockMs)}
@@ -209,6 +161,6 @@ export const TopBar = ({
         </div>
         <SettingsButton {...settings} />
       </div>
-    </header>
-  );
-};
+    </div>
+  </header>
+);

@@ -35,7 +35,7 @@ export const Sidebar = ({
   );
 
   return (
-    <aside className='bg-card shadow-card sticky top-5 hidden h-[calc(100vh-2.5rem)] w-[260px] shrink-0 flex-col gap-6 rounded-[20px] px-5 py-7 lg:flex'>
+    <aside className='bg-card shadow-card hidden h-full max-h-[calc(100vh-2.5rem)] w-[260px] shrink-0 flex-col gap-6 rounded-[20px] px-5 py-7 lg:flex'>
       <Logo className='px-1' />
 
       <label className='border-input focus-within:ring-ring flex items-center gap-2.5 rounded-[12px] border px-3.5 py-3 focus-within:ring-2'>

@@ -3,6 +3,7 @@
 @import 'shadcn/tailwind.css';
 
 @theme inline {
+  --color-series-waiting-text: var(--series-waiting-text);
   --color-label-foreground: var(--label-foreground);
   --color-status-good-text: var(--status-good-text);
   --color-status-warning-text: var(--status-warning-text);
@@ -66,7 +67,7 @@
 :root {
   /* Light only. Palette after the Online Learning dashboard (Figma). */
   --radius: 0.75rem;
-  --background: #ffffff;
+  --background: #f6f5fb;
   --foreground: #202020;
   --card: #ffffff;
   --card-foreground: #202020;
@@ -117,6 +118,7 @@
   --status-warning-text: #8a5a00;
   --status-critical-text: #b42323;
   --status-neutral-text: #5f5f5f;
+  --series-waiting-text: #ad4417;
 }
 
 @layer base {
