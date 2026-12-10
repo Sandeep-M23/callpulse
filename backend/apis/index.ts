@@ -1,0 +1,36 @@
+import { createApp } from './app';
+import { connectDb, sequelize } from '../shared/config/db';
+import { env } from '../shared/config/env';
+import { logger } from '../shared/config/logger';
+
+const startServer = async () => {
+  try {
+    logger.info('Starting server');
+    await connectDb();
+
+    const app = createApp();
+    const server = app.listen(env.port, () => {
+      logger.info(`${env.projectName} server is running on port ${env.port}`);
+    });
+
+    const shutdown = (signal: string) => {
+      logger.info(`Received ${signal}, shutting down gracefully`);
+      server.close(async () => {
+        await sequelize.close();
+        process.exit(0);
+      });
+      // Force exit if open connections (e.g. SSE) keep the server alive.
+      setTimeout(() => process.exit(1), 10000).unref();
+    };
+
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
+  } catch (error) {
+    logger.error('Failed to start server', {
+      error: error instanceof Error ? error.message : error,
+    });
+    process.exit(1);
+  }
+};
+
+startServer();

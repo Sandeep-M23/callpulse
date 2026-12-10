@@ -1,0 +1,24 @@
+import 'dotenv/config';
+
+const required = (name: string): string => {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`${name} is not defined`);
+  }
+  return value;
+};
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV || 'local',
+  port: Number(process.env.PORT) || 5000,
+  projectName: process.env.PROJECT_NAME || 'callpulse-backend',
+  databaseUrl: required('DATABASE_URL'),
+  dbSsl: process.env.DB_SSL === 'true',
+  webhookSecret: required('WEBHOOK_SECRET'),
+  corsOrigins: (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean),
+  debugMode: process.env.DEBUG_MODE === 'true',
+  trustProxy: process.env.TRUST_PROXY === 'true',
+};
