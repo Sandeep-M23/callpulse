@@ -47,16 +47,24 @@ export interface RecentCall {
   lastEventMs: number;
 }
 
+export interface TimelinePoint {
+  atMs: number;
+  waiting: number;
+  inProgress: number;
+}
+
 export interface RunSnapshot {
   accountId: string;
   runId: string;
   exists: boolean;
   version: number;
+  eventCount: number;
   clockMs: number | null;
   stats: Stats;
   waiting: WaitingCall[];
   agents: AgentView[];
   recent: RecentCall[];
+  timeline: TimelinePoint[];
   delivery: {
     accepted: number;
     duplicate: number;

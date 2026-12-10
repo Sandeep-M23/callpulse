@@ -5,11 +5,30 @@ import { useNow } from '@/hooks/useNow';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/utils/helpers/format';
 
-const STATES: Record<ConnectionState, { label: string; dot: string }> = {
-  connecting: { label: 'Connecting', dot: 'bg-zinc-400 animate-pulse' },
-  live: { label: 'Live', dot: 'bg-emerald-500' },
-  reconnecting: { label: 'Reconnecting', dot: 'bg-amber-500 animate-pulse' },
-  polling: { label: 'Stream down, polling', dot: 'bg-amber-500' },
+const STATES: Record<
+  ConnectionState,
+  { label: string; dot: string; ring: string }
+> = {
+  connecting: {
+    label: 'Connecting',
+    dot: 'bg-status-neutral animate-pulse',
+    ring: '',
+  },
+  live: {
+    label: 'Live',
+    dot: 'bg-status-good',
+    ring: 'bg-status-good/40 animate-ping',
+  },
+  reconnecting: {
+    label: 'Reconnecting',
+    dot: 'bg-status-warning animate-pulse',
+    ring: '',
+  },
+  polling: {
+    label: 'Stream down · polling',
+    dot: 'bg-status-warning',
+    ring: '',
+  },
 };
 
 interface ConnectionStatusProps {
@@ -22,20 +41,30 @@ export const ConnectionStatus = ({
   lastUpdateAt,
 }: ConnectionStatusProps) => {
   const now = useNow();
-  const { label, dot } = STATES[state];
+  const { label, dot, ring } = STATES[state];
   const since = now && lastUpdateAt ? now - lastUpdateAt : null;
 
   return (
     <div
-      className='flex items-center gap-2 text-sm'
       role='status'
       aria-live='polite'
+      className={cn(
+        'inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium',
+        state !== 'live' && state !== 'connecting' && 'border-status-warning/50'
+      )}
     >
-      <span className={cn('size-2 rounded-full', dot)} aria-hidden />
-      <span className='font-medium'>{label}</span>
+      <span className='relative flex size-2' aria-hidden>
+        {ring && (
+          <span
+            className={cn('absolute inline-flex size-full rounded-full', ring)}
+          />
+        )}
+        <span className={cn('relative inline-flex size-2 rounded-full', dot)} />
+      </span>
+      {label}
       {state !== 'live' && since !== null && (
         <span className='text-muted-foreground tabular-nums'>
-          · last update {formatDuration(since)} ago
+          · {formatDuration(since)} since update
         </span>
       )}
     </div>

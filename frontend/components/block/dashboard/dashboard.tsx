@@ -9,24 +9,27 @@ import { useSelectedRun } from '@/hooks/useSelectedRun';
 import { slaThresholdAtom } from '@/store/atoms/dashboard';
 import { formatPercent } from '@/utils/helpers/format';
 import { AgentsPanel } from './agents-panel';
-import { DashboardHeader } from './dashboard-header';
-import { DeliveryHealth } from './delivery-health';
+import { AppHeader } from './app-header';
+import { CallStateBar } from './call-state-bar';
 import { EmptyState } from './empty-state';
+import { KpiCards, SLA_MIN_RESOLVED_CALLS, SlaState } from './kpi-cards';
+import { QueueActivityChart } from './queue-activity-chart';
+import { QueuePanel } from './queue-panel';
 import { RecentCalls } from './recent-calls';
-import { SLA_MIN_RESOLVED_CALLS, SlaAlert } from './sla-alert';
-import { StatsTiles } from './stats-tiles';
-import { WaitingCalls } from './waiting-calls';
+import { SlaBanner } from './sla-banner';
+import { SystemHealth } from './system-health';
 
-const LoadingState = () => (
-  <div className='space-y-4' aria-busy>
-    <div className='grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7'>
-      {Array.from({ length: 7 }, (_, i) => (
-        <Skeleton key={i} className='h-24' />
+export const DashboardSkeleton = () => (
+  <div className='space-y-6' aria-busy aria-label='Loading run'>
+    <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
+      {Array.from({ length: 4 }, (_, i) => (
+        <Skeleton key={i} className='h-36 rounded-xl' />
       ))}
     </div>
-    <div className='grid gap-4 lg:grid-cols-2'>
-      <Skeleton className='h-64' />
-      <Skeleton className='h-64' />
+    <Skeleton className='h-32 rounded-xl' />
+    <div className='grid gap-6 lg:grid-cols-3'>
+      <Skeleton className='h-80 rounded-xl lg:col-span-2' />
+      <Skeleton className='h-80 rounded-xl' />
     </div>
   </div>
 );
@@ -43,34 +46,39 @@ export const Dashboard = () => {
   } = useSelectedRun();
   const { snapshot, isLoading, error, connection, lastUpdateAt } =
     useLiveRun(selectedRunId);
-  const [slaThreshold, setSlaThreshold] = useAtom(slaThresholdAtom);
+  const [slaTarget, setSlaTarget] = useAtom(slaThresholdAtom);
 
   const stats = snapshot?.stats;
   const resolved = stats ? stats.answered + stats.abandoned : 0;
-  const slaBreached =
-    Boolean(stats) &&
-    resolved >= SLA_MIN_RESOLVED_CALLS &&
-    stats!.sla_percent < slaThreshold;
+  const slaState: SlaState =
+    !stats || resolved < SLA_MIN_RESOLVED_CALLS
+      ? 'insufficient'
+      : stats.sla_percent < slaTarget
+        ? 'below_target'
+        : 'on_target';
 
-  // Toast once when a run crosses below target, not on every update.
+  // Toast once when a run drops below target, not on every update.
   const breachedRun = useRef<string | null>(null);
   useEffect(() => {
     if (!snapshot) return;
-    if (slaBreached && breachedRun.current !== snapshot.runId) {
+    if (slaState === 'below_target' && breachedRun.current !== snapshot.runId) {
       breachedRun.current = snapshot.runId;
       toast.warning('Service level below target', {
-        description: `${formatPercent(snapshot.stats.sla_percent)} answered within 20s (target ${slaThreshold}%).`,
+        description: `${formatPercent(snapshot.stats.sla_percent)} answered within 20s (target ${slaTarget}%).`,
       });
-    } else if (!slaBreached && breachedRun.current === snapshot.runId) {
+    } else if (
+      slaState !== 'below_target' &&
+      breachedRun.current === snapshot.runId
+    ) {
       breachedRun.current = null;
     }
-  }, [slaBreached, snapshot, slaThreshold]);
+  }, [slaState, snapshot, slaTarget]);
 
   const noRuns = !runsLoading && !runsError && runs.length === 0;
 
   return (
-    <div className='mx-auto flex w-full max-w-7xl flex-col gap-6'>
-      <DashboardHeader
+    <>
+      <AppHeader
         runs={runs}
         selectedRunId={selectedRunId}
         onSelectRun={selectRun}
@@ -81,51 +89,59 @@ export const Dashboard = () => {
         clockMs={snapshot?.clockMs ?? null}
       />
 
-      {runsError && !snapshot && (
-        <p className='border-destructive/40 text-destructive rounded-md border p-4 text-sm'>
-          Cannot reach the API. Retrying in the background.
-        </p>
-      )}
-      {noRuns && <EmptyState />}
-      {selectedRunId && isLoading && <LoadingState />}
-      {error && !snapshot && (
-        <p className='text-destructive text-sm'>
-          Could not load this run. Retrying.
-        </p>
-      )}
+      <main className='mx-auto w-full max-w-[1400px] flex-1 space-y-6 px-4 py-6 sm:px-6'>
+        {runsError && !snapshot && (
+          <p className='border-status-critical/40 bg-status-critical/5 rounded-xl border px-5 py-3 text-sm'>
+            Cannot reach the API. Retrying in the background.
+          </p>
+        )}
+        {noRuns && <EmptyState />}
+        {selectedRunId && isLoading && <DashboardSkeleton />}
+        {error && !snapshot && (
+          <p className='text-muted-foreground text-sm'>
+            Could not load this run. Retrying.
+          </p>
+        )}
 
-      {snapshot && stats && (
-        <>
-          <SlaAlert
-            breached={slaBreached}
-            slaPercent={stats.sla_percent}
-            threshold={slaThreshold}
-            onThresholdChange={setSlaThreshold}
-          />
-          <StatsTiles
-            stats={stats}
-            slaThreshold={slaThreshold}
-            slaBreached={slaBreached}
-          />
-          <div className='grid gap-4 lg:grid-cols-2'>
-            <WaitingCalls
-              runId={snapshot.runId}
-              calls={snapshot.waiting}
-              clockMs={snapshot.clockMs}
+        {snapshot && stats && (
+          <>
+            {slaState === 'below_target' && (
+              <SlaBanner slaPercent={stats.sla_percent} target={slaTarget} />
+            )}
+            <KpiCards
+              snapshot={snapshot}
+              slaTarget={slaTarget}
+              slaState={slaState}
+              onSlaTargetChange={setSlaTarget}
             />
-            <AgentsPanel
-              runId={snapshot.runId}
-              agents={snapshot.agents}
-              clockMs={snapshot.clockMs}
+            <CallStateBar stats={stats} />
+            <div className='grid gap-6 lg:grid-cols-3'>
+              <div className='lg:col-span-2 [&>section]:h-full'>
+                <QueueActivityChart timeline={snapshot.timeline} />
+              </div>
+              <QueuePanel
+                runId={snapshot.runId}
+                calls={snapshot.waiting}
+                clockMs={snapshot.clockMs}
+              />
+            </div>
+            <div className='grid gap-6 lg:grid-cols-3'>
+              <div className='min-w-0 lg:col-span-2 [&>section]:h-full'>
+                <RecentCalls runId={snapshot.runId} calls={snapshot.recent} />
+              </div>
+              <AgentsPanel
+                runId={snapshot.runId}
+                agents={snapshot.agents}
+                clockMs={snapshot.clockMs}
+              />
+            </div>
+            <SystemHealth
+              delivery={snapshot.delivery}
+              pipeline={snapshot.pipeline}
             />
-          </div>
-          <RecentCalls runId={snapshot.runId} calls={snapshot.recent} />
-          <DeliveryHealth
-            delivery={snapshot.delivery}
-            pipeline={snapshot.pipeline}
-          />
-        </>
-      )}
-    </div>
+          </>
+        )}
+      </main>
+    </>
   );
 };

@@ -1,53 +1,53 @@
+import {
+  CircleCheck,
+  CircleDashed,
+  Coffee,
+  PhoneCall,
+  PhoneMissed,
+  PowerOff,
+  TriangleAlert,
+  UserCheck,
+} from 'lucide-react';
 import { AgentStatus, RecentOutcome } from '@/@types/api';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-const AGENT_STYLES: Record<
-  AgentStatus | 'unknown',
-  { label: string; className: string }
-> = {
-  available: {
-    label: 'Available',
-    className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
-  },
-  on_call: {
-    label: 'On call',
-    className: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
-  },
-  break: {
-    label: 'Break',
-    className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-  },
-  offline: {
-    label: 'Offline',
-    className: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-400',
-  },
+interface Indicator {
+  label: string;
+  /** Background utility for the dot / mark (the colour carries meaning). */
+  dot: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+// Text always stays in text colours; a coloured dot plus icon and label
+// carries the state, so nothing depends on colour alone.
+export const AGENT_STATUS: Record<AgentStatus | 'unknown', Indicator> = {
+  available: { label: 'Available', dot: 'bg-status-good', icon: UserCheck },
+  on_call: { label: 'On call', dot: 'bg-series-in-progress', icon: PhoneCall },
+  break: { label: 'On break', dot: 'bg-status-warning', icon: Coffee },
+  offline: { label: 'Offline', dot: 'bg-status-neutral', icon: PowerOff },
   unknown: {
-    label: 'Unknown',
-    className:
-      'border-dashed border-border bg-transparent text-muted-foreground',
+    label: 'No status',
+    dot: 'bg-transparent ring-1 ring-status-neutral ring-inset',
+    icon: CircleDashed,
   },
 };
 
-const OUTCOME_STYLES: Record<
-  RecentOutcome,
-  { label: string; className: string }
-> = {
-  completed: {
-    label: 'Completed',
-    className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+export const OUTCOME: Record<RecentOutcome, Indicator> = {
+  completed: { label: 'Completed', dot: 'bg-status-good', icon: CircleCheck },
+  in_progress: {
+    label: 'In progress',
+    dot: 'bg-series-in-progress',
+    icon: PhoneCall,
   },
   abandoned: {
     label: 'Abandoned',
-    className: 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
-  },
-  in_progress: {
-    label: 'In progress',
-    className: 'bg-sky-500/15 text-sky-700 dark:text-sky-400',
+    dot: 'bg-status-critical',
+    icon: PhoneMissed,
   },
   anomaly: {
-    label: 'Ended, never answered',
-    className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    label: 'Ended unanswered',
+    dot: 'bg-status-warning',
+    icon: TriangleAlert,
   },
 };
 
@@ -57,39 +57,43 @@ export const AGENT_STATUS_ORDER: AgentStatus[] = [
   'break',
   'offline',
 ];
-export const agentStatusLabel = (status: AgentStatus) =>
-  AGENT_STYLES[status].label;
-export const agentStatusDotClass: Record<AgentStatus, string> = {
-  available: 'bg-emerald-500',
-  on_call: 'bg-sky-500',
-  break: 'bg-amber-500',
-  offline: 'bg-zinc-400',
+
+const Pill = ({
+  indicator,
+  className,
+}: {
+  indicator: Indicator;
+  className?: string;
+}) => {
+  const Icon = indicator.icon;
+  return (
+    <span
+      className={cn(
+        'bg-surface-subtle text-foreground inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+        className
+      )}
+    >
+      <span
+        className={cn('size-1.5 shrink-0 rounded-full', indicator.dot)}
+        aria-hidden
+      />
+      <Icon className='text-muted-foreground size-3' aria-hidden />
+      {indicator.label}
+    </span>
+  );
 };
 
 export const AgentStatusBadge = ({
   status,
 }: {
   status: AgentStatus | null;
-}) => {
-  const style = AGENT_STYLES[status ?? 'unknown'];
-  return (
-    <Badge
-      variant='outline'
-      className={cn('border-transparent', style.className)}
-    >
-      {style.label}
-    </Badge>
-  );
-};
+}) => (
+  <Pill
+    indicator={AGENT_STATUS[status ?? 'unknown']}
+    className={cn(!status && 'border-dashed')}
+  />
+);
 
-export const OutcomeBadge = ({ outcome }: { outcome: RecentOutcome }) => {
-  const style = OUTCOME_STYLES[outcome];
-  return (
-    <Badge
-      variant='outline'
-      className={cn('border-transparent', style.className)}
-    >
-      {style.label}
-    </Badge>
-  );
-};
+export const OutcomeBadge = ({ outcome }: { outcome: RecentOutcome }) => (
+  <Pill indicator={OUTCOME[outcome]} />
+);
