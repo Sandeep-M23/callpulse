@@ -8,7 +8,7 @@ Companion doc: **[`SIMULATION.md`](SIMULATION.md)** traces events through this a
 |---|---|---|
 | 0 | Repo setup | ✅ Done |
 | 1 | Base starters (backend + frontend) | ✅ Done |
-| 2 | Data model + webhook ingestion | ⏳ Next |
+| 2 | Multi-tenant data model + migrations + webhook ingestion | 🚧 In progress |
 | 3 | Projector (Postgres queue) + stats endpoint + tests | ⬜ |
 | 4 | Live data feed (snapshot + SSE) | ⬜ |
 | 5 | Dashboard UI | ⬜ |
@@ -53,19 +53,24 @@ callpulse/
 │   │   ├── controllers/        thin: read req → service → response
 │   │   ├── services/           webhooks/ingest-service, stats/stats-service,
 │   │   │                       runs/snapshot-service, live/run-hub (SSE)
-│   │   ├── middlewares/        raw-body, verify-signature, request-id, error-handler
-│   │   ├── validators/         webhook-event.ts, result-validator.ts
+│   │   ├── middlewares/        webhook-body, webhook-account, webhook-signature,
+│   │   │                       request-id, error-handler
+│   │   ├── validators/         result-validator.ts (express-validator, for query params)
 │   │   └── utils/              asyncHandler, httpResponse, constants
+│   ├── migrations/             001_initial_schema.sql, … (numbered, forward-only)
 │   ├── shared/
 │   │   ├── config/             env, db, logger
-│   │   ├── models/             Run, Event, Call, Agent, WebhookLog
-│   │   ├── domain/             PURE: merge-call, merge-agent, compute-stats
-│   │   └── services/           projection-service (applyEvent: used by projector
-│   │                           and catch-up on read), live-bus (in-process emitter)
+│   │   ├── db/                 migrate.ts (runner with an advisory lock)
+│   │   ├── models/             Account, Run, Event, Call, Agent, WebhookLog
+│   │   ├── interfaces/         webhook-event, event-store, … (the swap points)
+│   │   ├── domain/             PURE: parse-webhook-event, verify-signature,
+│   │   │                       merge-call, merge-agent, compute-stats
+│   │   └── services/           accounts (secret lookup), event-store (Postgres),
+│   │                           projector-signal, projection-service, live-bus
 │   ├── workers/
 │   │   ├── projector.ts        Postgres queue consumer (SKIP LOCKED loop)
 │   │   └── retention.ts        daily webhook_logs cleanup
-│   ├── scripts/sync-db.ts
+│   ├── scripts/migrate.ts      npm run db:migrate
 │   └── tests/                  unit (domain), API (supertest + Postgres), sim oracle
 └── frontend/                   Next 16 + Tailwind 4 + shadcn/ui + TanStack Query + jotai
     ├── app/(Main)/             dashboard page + layout
@@ -182,7 +187,8 @@ Checked field by field against `ASSIGNMENT.md`:
 
 | Contract field | Present on | Validation | Stored in |
 |---|---|---|---|
-| `event_id` | all | required, non-empty string, ≤ 255 chars | `events.event_id` (dedupe key together with `run_id`) |
+| *(account)* | URL path | `/webhooks/calls` → account `default`. `/webhooks/:accountId/calls` → that account, which must exist and have a secret, else `401 unknown_account` | `account_id` on every table, the first column of every key |
+| `event_id` | all | required, non-empty string, ≤ 255 chars | `events.event_id` (dedupe key together with `account_id` and `run_id`) |
 | `run_id` | all | required, non-empty string, ≤ 255 chars | `runs.run_id` and the `run_id` column of every table |
 | `type` | all | required string. An unknown type gets `202` and is ignored | `events.type` |
 | `occurred_at` | all | required ISO-8601 date-time **with a timezone** (`Z` or `±hh:mm`). It must parse **and** round-trip: V8 turns `2026-02-30` into 2 March, and reads zone-less times as server-local time, so both are rejected | `events.occurred_at_ms` and the per-fact `*_at_ms` columns |
@@ -199,8 +205,8 @@ Checked field by field against `ASSIGNMENT.md`:
 How the contract's rules map to storage:
 - **"Reject a wrong signature with `401` and do not store the event"**: no `events` row and **no body anywhere**. `webhook_logs` keeps metadata plus a SHA-256 hash of the body.
 - **"Malformed bodies get `400` and are not stored"**: same as above. No event row and no body excerpt.
-- **"The same event may be delivered more than once"**: `UNIQUE (run_id, event_id)`.
-- **"Agent ids are unique to a run"**: the agent primary key is `(run_id, agent_id)`.
+- **"The same event may be delivered more than once"**: `UNIQUE (account_id, run_id, event_id)`.
+- **"Agent ids are unique to a run"**: the agent primary key is `(account_id, run_id, agent_id)`.
 - **"Treat the latest `occurred_at` you have seen in the run as the current time"**: `runs.clock_ms`.
 
 ---
@@ -210,6 +216,7 @@ How the contract's rules map to storage:
 ### Relationships
 ```mermaid
 erDiagram
+  ACCOUNTS ||--o{ RUNS : "owns"
   RUNS ||--o{ EVENTS : "contains"
   RUNS ||--o{ CALLS : "has"
   RUNS ||--o{ AGENTS : "has"
@@ -217,15 +224,34 @@ erDiagram
   CALLS }o..o| AGENTS : "answered by (logical)"
 ```
 
-- **`events`, `calls`, `agents` → `runs`**: real foreign keys. The run row is created first, in the same transaction.
+- **`runs` → `accounts`**: a real foreign key. A webhook for an account that doesn't exist is rejected before anything is written.
+- **`events`, `calls`, `agents` → `runs`**: real composite foreign keys on `(account_id, run_id)`. The run row is created first, in the same transaction.
 - **`webhook_logs.event_pk` → `events.id`**: a nullable foreign key, set only for `accepted` and `duplicate` deliveries.
   - `webhook_logs.run_id` is deliberately **not** a foreign key. A rejected request can name a run that never existed, and it still has to be logged.
 - **`calls.agent_id` → `agents`**: a logical link only. A call can be answered by an agent that never sent a status event (the `unannounced_agent` check). A foreign key would force us to invent agent rows or reject valid events.
 
+### Why `account_id` is in every key
+A customer account is one call center company using the product (the brief's scale target is 10,000 of them). Without an account key:
+- Ids from different customers collide. The contract's own example uses `agent_id: "a2"`, which isn't globally unique.
+- Every customer would share one signing secret.
+- There's nothing to isolate data, rate-limit or shard on.
+
+Today every request maps to account `default`, so the contract and the simulator are unaffected. Making it multi-tenant is a matter of adding accounts, not changing keys.
+
+### `accounts`: one row per customer
+| Column | Type | Why |
+|---|---|---|
+| `account_id` | text PK, `CHECK (~ '^[a-z0-9][a-z0-9_-]{0,62}$')` | Tenant key and URL segment. The format check keeps it safe in URLs and logs |
+| `name` | text | Display name |
+| `webhook_secret` | text null | Per-account HMAC secret. Null for `default`, which uses the `WEBHOOK_SECRET` env var, so the secret never sits in the database or the repo. At scale it moves to a KMS-encrypted column or a secrets manager |
+| `created_at`, `updated_at` | timestamptz | |
+
+The migration seeds `('default', 'Default account', NULL)`.
+
 ### `runs`: one row per simulator run
 | Column | Type | Why |
 |---|---|---|
-| `run_id` | text PK | Everything is scoped by run |
+| `account_id`, `run_id` | PK | A run belongs to one account. Everything below is scoped by both |
 | `clock_ms` | bigint not null | `GREATEST` of every `occurred_at` seen. The contract's "current time" for wait timers. It never moves backwards |
 | `event_count` | int not null | Distinct events stored, incremented at ingest |
 | `version` | int not null | Projected events applied. Used as the snapshot version, so the dashboard can drop stale pushes |
@@ -236,8 +262,8 @@ erDiagram
 | Column | Type | Why |
 |---|---|---|
 | `id` | bigserial PK | Queue order (oldest first). Also the target of the `webhook_logs` foreign key |
-| `run_id` | text FK → runs | Scope |
-| `event_id` | text | Vendor id. **`UNIQUE (run_id, event_id)`** is the duplicate guard |
+| `account_id`, `run_id` | FK → runs | Scope |
+| `event_id` | text | Vendor id. **`UNIQUE (account_id, run_id, event_id)`** is the duplicate guard |
 | `type` | text | Selects the merge rule |
 | `occurred_at_ms` | bigint | Vendor time as integer milliseconds, so wait arithmetic and the 20 s boundary are exact |
 | `call_id`, `agent_id` | text null | Indexed copies, so queries don't dig into JSON |
@@ -250,16 +276,16 @@ erDiagram
 | `last_error` | text null | Why the last attempt failed |
 
 Indexes:
-- `UNIQUE (run_id, event_id)`
+- `UNIQUE (account_id, run_id, event_id)`
 - partial `(id) WHERE processed_at IS NULL`, for the projector's claim
-- partial `(run_id, id) WHERE processed_at IS NULL`, for catch-up
+- partial `(account_id, run_id, id) WHERE processed_at IS NULL`, for catch-up
 
 Both partial indexes contain only pending rows, so they stay tiny.
 
 ### `calls`: current facts per call
 | Column | Type | Why |
 |---|---|---|
-| `run_id`, `call_id` | PK | One row per call. `total_calls` = row count |
+| `account_id`, `run_id`, `call_id` | PK | One row per call. `total_calls` = row count |
 | `queued_at_ms`, `queued_event_id` | bigint, text null | From `call.queued`. The earliest wins; the event id breaks ties. Null means the call has no wait time and counts as outside the SLA |
 | `from_number`, `queue` | text null | Taken from the winning queued event. Shown in the waiting list |
 | `ringing_at_ms`, `ringing_agent_id` | bigint, text null | **Display only.** They never affect state, which is why a late ringing event is harmless |
@@ -275,7 +301,7 @@ Both partial indexes contain only pending rows, so they stay tiny.
 ### `agents`: current status per agent
 | Column | Type | Why |
 |---|---|---|
-| `run_id`, `agent_id` | PK | Agent ids are unique only within a run |
+| `account_id`, `run_id`, `agent_id` | PK | Agent ids are unique only within a run |
 | `name` | text null | From the winning status event |
 | `status` | text null | Null means the agent has never sent a status event. Such agents are **excluded from stats** and shown as "unknown" |
 | `status_at_ms`, `status_event_id` | bigint, text null | The latest `(occurred_at, event_id)` wins. The id breaks ties deterministically |
@@ -290,7 +316,8 @@ Both partial indexes contain only pending rows, so they stay tiny.
 | `received_at` | timestamptz | |
 | `outcome` | enum | `accepted`, `duplicate`, `ignored_unknown_type`, `rejected_signature`, `rejected_invalid`, `error` |
 | `http_status` | smallint | What we answered: 200, 202, 400, 401, 413 or 503 |
-| `reason` | text null | `missing_signature`, `malformed_signature`, `signature_mismatch`, `invalid_json`, `not_an_object`, `missing_field:call_id`, `invalid_value:data.status`, `bad_occurred_at`, `payload_too_large`, … |
+| `reason` | text null | `unknown_account`, `missing_signature`, `malformed_signature`, `signature_mismatch`, `invalid_json`, `not_an_object`, `missing_field:call_id`, `invalid_value:data.status`, `bad_occurred_at`, `payload_too_large`, … |
+| `account_id` | text null | From the URL. Null only when the URL named an account that doesn't exist (no foreign key, so that attempt can still be logged) |
 | `run_id`, `event_id`, `event_type` | text null | Whatever could be read, even from a rejected body. Groups retries of the same event |
 | `event_pk` | bigint FK → events.id, null | Links an accepted or duplicate attempt to the stored event |
 | `payload_conflict` | boolean | A duplicate whose body hash differs from the stored one |
@@ -312,8 +339,14 @@ Every transaction takes row locks in the order **event → call → agent → ru
 
 If Postgres ever reported a deadlock, the transaction would roll back and be retried. The design avoids that path.
 
-### Schema management
-`sequelize.sync()` via `npm run db:sync`, the same approach as clavis and domainstack. At scale this becomes versioned migrations.
+### Schema management: numbered SQL migrations
+- **Files:** `backend/migrations/NNN_name.sql`, forward-only.
+- **Runner:** `npm run db:migrate` runs `shared/db/migrate.ts`.
+  - Applies each file that isn't recorded in `schema_migrations`, one transaction per file.
+  - Holds a Postgres advisory lock, so two instances starting together can't both migrate.
+- **On start:** `MIGRATE_ON_START=true` runs it at boot (used locally and on Render).
+- **Why not `sequelize.sync()`** (the starters' approach): this schema relies on composite primary and foreign keys, partial indexes and `CHECK` constraints. `sync()` can't express all of these reliably, and `alter: true` is unsafe in production. A follow-up schema change is then just a new numbered file.
+- **Sequelize models** mirror the tables for typed queries. They are never used to create the schema.
 
 ---
 
@@ -360,6 +393,21 @@ State is **derived from which facts exist**. Every merge is commutative ("earlie
 
 ---
 
+## 7b. Extension points for follow-ups
+
+Each part that changes as the system grows sits behind a small interface, so a follow-up swaps one implementation instead of rewriting callers.
+
+| Interface (`shared/interfaces`) | Today | Likely follow-up | What stays untouched |
+|---|---|---|---|
+| `EventStore.append(event, log)` → `accepted` or `duplicate` | Postgres: one transaction (run, event, log) | Kafka producer (durable accept), with Postgres fed by a consumer | controller, validation, signature, responses |
+| `AccountDirectory.getWebhookSecret(accountId)` | `default` → env var, others → `accounts` table (cached 60 s) | Secrets manager or KMS, rotation with two active secrets | signature check |
+| `ProjectorSignal.kick(accountId, runId)` | in-process EventEmitter | Postgres `LISTEN/NOTIFY` (several instances), then Kafka | ingest |
+| `projection-service.applyEvent` + pure `merge*` | called by the projector and by catch-up | called by a Kafka consumer, in batches | all state rules and tests |
+| `LiveBus` (step 4) | in-process emitter | Redis pub/sub or Soketi | SSE hub, dashboard |
+| Routes | `/webhooks/calls` (default account), `/webhooks/:accountId/calls` | per-account auth on the read APIs (JWT scoped to an account, starter pattern) | handlers already take `accountId` |
+
+Read endpoints take an optional `account_id` query parameter (default `default`), so the dashboard and stats already pass the tenant through every layer.
+
 ## 8. Requirement → solution → proof
 
 ### Webhook contract
@@ -368,7 +416,7 @@ State is **derived from which facts exist**. Every merge is commutative ("earlie
 | HMAC-SHA256 of the raw body | `express.raw({ type: '*/*', limit: '64kb' })` on this route only → `createHmac` → `timingSafeEqual` after a length check. The header must match `sha256=<64 hex>`, in any case | valid, wrong secret, tampered body, missing header, no prefix, non-hex, uppercase hex, duplicate header |
 | Wrong signature → `401`, not stored | Checked before parsing. The log row holds metadata only | Events count unchanged; the log row has no body |
 | Invalid JSON, or JSON that isn't an object → `400` | Parse guard after the signature check | ✔ |
-| Missing required fields → `400` | Envelope first, then per-type fields (section 4) | Table-driven: every type × every field |
+| Missing required fields → `400` | Envelope first, then per-type fields (section 4). A pure `parseWebhookEvent(buffer)` returns machine-readable reasons (`missing_field:call_id`). It runs on the raw buffer after the HMAC check, so express-validator (which works on `req.body`) isn't used here, though it stays for query parameters | Table-driven: every type × every field |
 | Unparseable `occurred_at` → `400` | Strict ISO regex, finite `Date.parse`, and a round-trip check | `"yesterday"`, `""`, `1700000000`, `2026-02-30T…` |
 | Unknown type → `2xx`, ignored | A valid envelope with an unknown type gets `202` and no event row | ✔ |
 | Duplicates | `ON CONFLICT DO NOTHING`. Only a new row becomes a job. Responds `200 duplicate` | Three deliveries give identical stats |
@@ -488,12 +536,18 @@ flowchart LR
 
 ## 12. Step-by-step plan
 
-### Step 2: data model + ingestion
-- **Models:** Run, Event (including the queue columns), Call, Agent and WebhookLog, plus `npm run db:sync`.
-- **Middlewares:** `raw-body` and `verify-signature`. **Validator:** `webhook-event` (envelope first, then per type).
-- **`ingest-service`:** one transaction (run → event → run clock/count → log row) and `kick()` after commit. Pool acquire and statement timeouts are set to 2 s.
-- **Tests:** HMAC, validation, duplicates and conflicts, and a log row for every outcome.
-- **Done when:** the simulator's `--pack all` shows **no unexpected responses** (stats may still fail).
+### Step 2: multi-tenant data model + migrations + ingestion
+- **Migrations:** `migrations/001_initial_schema.sql` creates `accounts` (seeded with `default`), `runs`, `events`, `calls`, `agents` and `webhook_logs`, with every key, foreign key, partial index and check constraint. `shared/db/migrate.ts` is the runner, `npm run db:migrate` calls it, and `MIGRATE_ON_START` runs it at boot.
+- **Models:** Sequelize models mirroring the tables.
+- **Pure domain:** `verify-signature` and `parse-webhook-event` (envelope, then type fields, strict `occurred_at` with a round-trip check).
+- **Services:** `AccountDirectory` (env plus table, cached), `PostgresEventStore.append` (one transaction: run, event `ON CONFLICT`, run clock and count, log row), `ProjectorSignal` (in-process; consumed in step 3), and `webhook-log-service` for rejections (best effort).
+- **Middlewares:** `webhook-body` (raw body, 64 KB, `413` logged), `webhook-account` (`401 unknown_account`), `webhook-signature` (`401`).
+- **Controller and routes:** `POST /webhooks/calls` and `POST /webhooks/:accountId/calls`.
+- **Other:** `GET /health/live` (no database), and the error handler maps database outages and timeouts to `503`. Pool acquire and `statement_timeout` are both 2 s.
+- **Tests:**
+  - unit tests for signature and parsing (table-driven);
+  - API tests against a real Postgres `callpulse_test` database, created and migrated by Jest `globalSetup`, covering every outcome, duplicates, conflicting bodies, a racing concurrent duplicate, unknown accounts, and the log rows.
+- **Done when:** the simulator's `--pack all` shows **no unexpected responses** (stats may still fail until step 3).
 
 ### Step 3: projector + stats
 - **Domain (pure):** `merge-call`, `merge-agent`, `compute-stats`.
