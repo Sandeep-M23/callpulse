@@ -2,11 +2,15 @@ import { createApp } from './app';
 import { connectDb, sequelize } from '../shared/config/db';
 import { env } from '../shared/config/env';
 import { logger } from '../shared/config/logger';
+import { runMigrations } from '../shared/db/migrate';
 
 const startServer = async () => {
   try {
     logger.info('Starting server');
     await connectDb();
+    if (env.migrateOnStart) {
+      await runMigrations(sequelize);
+    }
 
     const app = createApp();
     const server = app.listen(env.port, () => {

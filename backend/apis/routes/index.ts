@@ -1,7 +1,8 @@
 import { Router } from 'express';
+import webhooks from './webhooks/webhooks';
 
 const router = Router();
 
-// Feature routes are mounted here as they are added.
+router.use('/webhooks', webhooks);
 
 export default router;

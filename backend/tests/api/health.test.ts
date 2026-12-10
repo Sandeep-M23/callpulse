@@ -1,11 +1,11 @@
 import request from 'supertest';
 
-jest.mock('../shared/models', () => ({
+jest.mock('../../shared/models', () => ({
   sequelize: { authenticate: jest.fn().mockResolvedValue(undefined) },
 }));
 
-import { createApp } from '../apis/app';
-import { sequelize } from '../shared/models';
+import { createApp } from '../../apis/app';
+import { sequelize } from '../../shared/models';
 
 describe('GET /health', () => {
   const app = createApp();

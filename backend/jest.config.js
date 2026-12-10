@@ -8,7 +8,11 @@ module.exports = {
   },
   roots: ['<rootDir>/tests'],
   testMatch: ['**/*.test.ts'],
+  testPathIgnorePatterns: ['/node_modules/', '/helpers/'],
+  globalSetup: '<rootDir>/tests/global-setup.ts',
   setupFiles: ['<rootDir>/tests/setup-env.ts'],
+  // API tests share one Postgres test database.
+  maxWorkers: 1,
   clearMocks: true,
   restoreMocks: true,
   testTimeout: 10000,

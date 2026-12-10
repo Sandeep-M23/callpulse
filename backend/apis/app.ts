@@ -30,6 +30,11 @@ export const createApp = () => {
   app.use(cors({ origin: env.corsOrigins.length ? env.corsOrigins : true }));
   app.use(requestId);
 
+  // Liveness only (no database): for keep-alive pings, so Neon can suspend.
+  app.get('/health/live', (_req: Request, res: Response) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
   app.get('/health', async (_req: Request, res: Response) => {
     try {
       await sequelize.authenticate();
