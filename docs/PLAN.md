@@ -10,8 +10,8 @@ Companion doc: **[`SIMULATION.md`](SIMULATION.md)** traces events through this a
 | 1 | Base starters (backend + frontend) | ✅ Done |
 | 2 | Multi-tenant data model + migrations + webhook ingestion | ✅ Done |
 | 3 | Projector (Postgres queue) + stats endpoint + tests | ✅ Done |
-| 4 | Live data feed (snapshot + SSE) | ⏳ Next |
-| 5 | Dashboard UI | ⬜ |
+| 4 | Live data feed (snapshot + SSE) | ✅ Done |
+| 5 | Dashboard UI | ⏳ Next |
 | 6 | Deploy (Render + Neon + Vercel) | ⬜ |
 | 7 | Hardening, CI, observability | ⬜ |
 | 8 | Docs and transcripts | ⬜ |

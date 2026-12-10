@@ -1,4 +1,5 @@
 import { createApp } from './app';
+import { runHub } from './services/live';
 import { connectDb, sequelize } from '../shared/config/db';
 import { env } from '../shared/config/env';
 import { logger } from '../shared/config/logger';
@@ -31,13 +32,15 @@ const startServer = async () => {
 
     const shutdown = (signal: string) => {
       logger.info(`Received ${signal}, shutting down gracefully`);
+      // End live streams first; open SSE connections would block close().
+      runHub.close();
       server.close(async () => {
         // Finish the in-flight projection before closing the pool.
         await projector?.stop();
         await sequelize.close();
         process.exit(0);
       });
-      // Force exit if open connections (e.g. SSE) keep the server alive.
+      // Force exit if open connections still keep the server alive.
       setTimeout(() => process.exit(1), 10000).unref();
     };
 
