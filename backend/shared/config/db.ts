@@ -9,14 +9,17 @@ export const sequelize = new Sequelize(env.databaseUrl, {
     underscored: true,
   },
   logging: false,
-  dialectOptions: env.dbSsl
-    ? { ssl: { require: true, rejectUnauthorized: false } }
-    : {},
+  dialectOptions: {
+    // A stuck query fails fast instead of outliving the vendor's timeout.
+    statement_timeout: env.dbTimeoutMs,
+    idle_in_transaction_session_timeout: env.dbTimeoutMs * 5,
+    ...(env.dbSsl && { ssl: { require: true, rejectUnauthorized: false } }),
+  },
   pool: {
     max: 10,
     min: 0,
     idle: 10000,
-    acquire: 30000,
+    acquire: env.dbTimeoutMs,
   },
 });
 

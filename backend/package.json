@@ -8,14 +8,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/apis/index.js",
     "dev": "ts-node-dev --respawn --transpile-only apis/index.ts",
-    "db:sync": "ts-node-dev --transpile-only scripts/sync-db.ts",
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:migrate": "ts-node-dev --transpile-only scripts/migrate.ts",
+    "db:migrate:prod": "node dist/scripts/migrate.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -38,6 +39,7 @@
     "@types/jest": "^30.0.0",
     "@types/morgan": "^1.9.10",
     "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",

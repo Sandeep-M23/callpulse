@@ -14,6 +14,9 @@ export const env = {
   projectName: process.env.PROJECT_NAME || 'callpulse-backend',
   databaseUrl: required('DATABASE_URL'),
   dbSsl: process.env.DB_SSL === 'true',
+  // Kept below the vendor's 3 s timeout so we answer 503 before it gives up.
+  dbTimeoutMs: Number(process.env.DB_TIMEOUT_MS) || 2000,
+  migrateOnStart: process.env.MIGRATE_ON_START === 'true',
   webhookSecret: required('WEBHOOK_SECRET'),
   corsOrigins: (process.env.CORS_ORIGINS || '')
     .split(',')

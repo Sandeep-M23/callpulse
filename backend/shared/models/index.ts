@@ -1,5 +1,9 @@
 import { sequelize } from '../config/db';
+import Account from './Account';
+import Agent from './Agent';
+import Call from './Call';
+import Event from './Event';
+import Run from './Run';
+import WebhookLog from './WebhookLog';
 
-// Models are registered here as they are added.
-
-export { sequelize };
+export { sequelize, Account, Agent, Call, Event, Run, WebhookLog };
