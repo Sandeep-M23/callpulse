@@ -1,11 +1,9 @@
-import { Suspense } from 'react';
 import {
   Dashboard,
   DashboardSkeleton,
 } from '@/components/block/dashboard/dashboard';
+import { Suspense } from 'react';
 
-// The dashboard reads ?run= and live data, so it renders per request inside
-// Suspense; the skeleton is the prerendered shell.
 export default function Home() {
   return (
     <Suspense

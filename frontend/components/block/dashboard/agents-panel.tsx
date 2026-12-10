@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AgentStatus, AgentView } from '@/@types/api';
 import { Panel } from '@/components/shared/panel';
 import { TONES } from '@/components/shared/tones';
+import { initials } from '@/components/shared/avatar';
 import { cn } from '@/lib/utils';
 import { formatDuration, shortId } from '@/utils/helpers/format';
 import {
@@ -66,14 +67,6 @@ const StatusRings = ({
     })}
   </svg>
 );
-
-const initials = (name: string | null, fallback: string) =>
-  (name ?? fallback)
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 
 interface AgentsPanelProps {
   runId: string;
@@ -194,7 +187,7 @@ export const AgentsPanel = ({
           <li key={agent.agentId} className='flex items-center gap-3 py-3'>
             <span className='relative shrink-0'>
               <span className='bg-secondary text-primary grid size-9 place-items-center rounded-full text-xs font-semibold'>
-                {initials(agent.name, shortId(agent.agentId, runId))}
+                {initials(agent.name ?? shortId(agent.agentId, runId))}
               </span>
               <span
                 className={cn(

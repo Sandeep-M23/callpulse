@@ -2,17 +2,24 @@
 
 import { useState } from 'react';
 import { PhoneIncoming } from 'lucide-react';
-import { WaitingCall } from '@/@types/api';
+import { AgentView, WaitingCall } from '@/@types/api';
 import { FilterChips } from '@/components/shared/filter-chips';
 import { Panel } from '@/components/shared/panel';
 import { TONES } from '@/components/shared/tones';
 import { cn } from '@/lib/utils';
-import { formatDuration, shortId } from '@/utils/helpers/format';
+import {
+  agentLabel,
+  callLabel,
+  formatDuration,
+  formatPhone,
+} from '@/utils/helpers/format';
 import { SLA_MS } from './sla';
 
 interface QueuePanelProps {
   runId: string;
   calls: WaitingCall[];
+  /** Roster, to name the agent a call is ringing. */
+  agents: AgentView[];
   /** The run's "now": waits are measured on the simulated clock. */
   clockMs: number | null;
   className?: string;
@@ -24,9 +31,11 @@ const ALL = 'all';
 export const QueuePanel = ({
   runId,
   calls,
+  agents,
   clockMs,
   className,
 }: QueuePanelProps) => {
+  const agentNames = new Map(agents.map((a) => [a.agentId, a.name]));
   const [queue, setQueue] = useState<string>(ALL);
   const names = [...new Set(calls.map((c) => c.queue ?? 'none'))].sort();
   // A queue can empty out while selected; fall back to all rather than show nothing.
@@ -80,17 +89,21 @@ export const QueuePanel = ({
               <li key={call.callId} className='space-y-2 py-3.5 first:pt-0'>
                 <div className='flex items-baseline justify-between gap-3'>
                   <div className='min-w-0'>
-                    <p className='truncate text-sm font-medium tabular-nums'>
-                      {call.from ?? 'Unknown caller'}
+                    <p className='truncate text-sm font-medium'>
+                      {callLabel(call.callId, runId)}
+                      <span className='text-muted-foreground font-normal tabular-nums'>
+                        {' · '}
+                        {call.from ? formatPhone(call.from) : 'unknown caller'}
+                      </span>
                     </p>
                     <p className='text-muted-foreground flex items-center gap-1 text-xs'>
-                      #{shortId(call.callId, runId)} ·{' '}
-                      {call.queue ?? 'no queue'}
+                      {call.queue ? `${call.queue} queue` : 'no queue'}
                       {call.ringingAgentId && (
                         <>
                           <span aria-hidden>·</span>
                           <PhoneIncoming className='size-3' aria-hidden />
-                          ringing {shortId(call.ringingAgentId, runId)}
+                          ringing{' '}
+                          {agentLabel(call.ringingAgentId, runId, agentNames)}
                         </>
                       )}
                     </p>

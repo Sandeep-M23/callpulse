@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useAtom } from 'jotai';
-import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLiveRun } from '@/hooks/useLiveRun';
 import { useSelectedRun } from '@/hooks/useSelectedRun';
 import { slaThresholdAtom } from '@/store/atoms/dashboard';
 import { formatPercent } from '@/utils/helpers/format';
+import { useAtom } from 'jotai';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { AgentsPanel } from './agents-panel';
 import { EmptyState } from './empty-state';
 import { ServiceLevelBar, StatCards } from './kpi-row';
@@ -39,8 +39,10 @@ export const Dashboard = () => {
     followLatest,
     setFollowLatest,
   } = useSelectedRun();
+
   const { snapshot, isLoading, error, connection, lastUpdateAt } =
     useLiveRun(selectedRunId);
+
   const [slaTarget, setSlaTarget] = useAtom(slaThresholdAtom);
   const [runQuery, setRunQuery] = useState('');
   const slaState = slaStateOf(snapshot?.stats, slaTarget);
@@ -121,12 +123,14 @@ export const Dashboard = () => {
               <QueuePanel
                 runId={snapshot.runId}
                 calls={snapshot.waiting}
+                agents={snapshot.agents}
                 clockMs={snapshot.clockMs}
                 className='max-h-[440px] xl:h-[440px]'
               />
               <RecentCalls
                 runId={snapshot.runId}
                 calls={snapshot.recent}
+                agents={snapshot.agents}
                 className='max-h-[480px] xl:col-span-2 xl:h-[480px]'
               />
               <AgentsPanel

@@ -36,9 +36,8 @@ export const Panel = ({
     {/* Purple accent bar beside the title block; a rule separates header from content. */}
     <header className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b px-5 py-4'>
       <div className='flex min-w-0 items-stretch gap-3'>
-        <span className='bg-primary w-1 shrink-0 rounded-full' aria-hidden />
         <div className='min-w-0'>
-          <h2 className='truncate text-base leading-tight font-semibold tracking-tight'>
+          <h2 className='truncate text-base leading-tight font-bold tracking-tight'>
             {title}
           </h2>
           {description && (

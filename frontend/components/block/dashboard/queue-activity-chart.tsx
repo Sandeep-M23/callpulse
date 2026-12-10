@@ -15,7 +15,7 @@ import { FilterChips } from '@/components/shared/filter-chips';
 import { Panel } from '@/components/shared/panel';
 import { Tone, TONES } from '@/components/shared/tones';
 import { cn } from '@/lib/utils';
-import { formatClock } from '@/utils/helpers/format';
+import { formatDuration, formatElapsed } from '@/utils/helpers/format';
 
 const SERIES: { key: 'inProgress' | 'waiting'; label: string; tone: Tone }[] = [
   { key: 'inProgress', label: 'In progress', tone: 'progress' },
@@ -34,20 +34,54 @@ const RANGES: { value: Range; label: string }[] = [
   { value: '1m', label: 'Last 1 min' },
 ];
 
-const TEN_MINUTES_MS = 10 * 60_000;
+// Tick spacing candidates; the first that gives at most ~6 ticks wins.
+const TICK_STEPS_MS = [
+  5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 900_000,
+  1_800_000, 3_600_000,
+];
+const MAX_TICKS = 6;
+
+/** Ticks on round offsets from the run start (0s, 30s, 1m, …) inside [from, to]. */
+const elapsedTicks = (start: number, from: number, to: number) => {
+  const step =
+    TICK_STEPS_MS.find((ms) => (to - from) / ms <= MAX_TICKS) ??
+    TICK_STEPS_MS.at(-1)!;
+  const ticks: number[] = [];
+  for (
+    let t = start + Math.ceil((from - start) / step) * step;
+    t <= to;
+    t += step
+  )
+    ticks.push(t);
+  return ticks;
+};
 
 interface TooltipContentProps {
   active?: boolean;
   label?: number;
   payload?: { dataKey: string; value: number }[];
+  start: number;
+  last: number;
 }
 
-const ChartTooltip = ({ active, label, payload }: TooltipContentProps) => {
+const ChartTooltip = ({
+  active,
+  label,
+  payload,
+  start,
+  last,
+}: TooltipContentProps) => {
   if (!active || !payload?.length || label === undefined) return null;
   return (
     <div className='bg-popover shadow-card space-y-1.5 rounded-xl border p-3'>
-      <div className='text-muted-foreground text-xs font-medium'>
-        {formatClock(label)} sim
+      <div className='text-xs'>
+        <span className='font-medium'>
+          {formatElapsed(label - start)} into the run
+        </span>
+        <span className='text-muted-foreground'>
+          {' · '}
+          {label >= last ? 'latest' : `${formatDuration(last - label)} ago`}
+        </span>
       </div>
       {SERIES.map((series) => (
         <div
@@ -69,7 +103,7 @@ const ChartTooltip = ({ active, label, payload }: TooltipContentProps) => {
   );
 };
 
-/** Calls in progress and waiting over sim time, filtered to a time range. */
+/** Calls in progress and waiting over the run, filtered to a time range. */
 export const QueueActivityChart = ({
   snapshot,
   className,
@@ -83,16 +117,17 @@ export const QueueActivityChart = ({
   const timeline = snapshot.timeline.filter(
     (point) => point.atMs >= last - RANGE_MS[range]
   );
-  const span = timeline.length ? last - timeline[0].atMs : 0;
-  // Short spans need seconds, or neighbouring ticks repeat the same minute.
-  const tickFormat = (value: number) =>
-    span < TEN_MINUTES_MS ? formatClock(value) : formatClock(value).slice(0, 5);
+  // Sim clock times (e.g. 23:51:30) mean nothing to a reader; show time since the run started.
+  const start = snapshot.timeline[0]?.atMs ?? 0;
+  const ticks = timeline.length
+    ? elapsedTicks(start, timeline[0].atMs, last)
+    : [];
   const current = { inProgress: stats.in_progress, waiting: stats.waiting };
 
   return (
     <Panel
       title='Queue activity'
-      description='In progress and waiting over sim time'
+      description='In progress and waiting, by time since the run started'
       className={className}
       action={
         <FilterChips
@@ -134,7 +169,7 @@ export const QueueActivityChart = ({
         <div
           className='-mx-2 min-h-56 flex-1'
           role='img'
-          aria-label='Area chart of calls in progress and waiting over simulated time'
+          aria-label='Area chart of calls in progress and waiting over time since the run started'
         >
           <ResponsiveContainer width='100%' height='100%'>
             <AreaChart
@@ -170,11 +205,12 @@ export const QueueActivityChart = ({
                 type='number'
                 scale='time'
                 domain={['dataMin', 'dataMax']}
-                tickFormatter={tickFormat}
+                ticks={ticks}
+                tickFormatter={(value: number) => formatElapsed(value - start)}
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
-                minTickGap={56}
+                minTickGap={24}
                 dy={6}
               />
               <YAxis
@@ -185,7 +221,7 @@ export const QueueActivityChart = ({
                 width={44}
               />
               <Tooltip
-                content={<ChartTooltip />}
+                content={<ChartTooltip start={start} last={last} />}
                 cursor={{
                   stroke: 'var(--muted-foreground)',
                   strokeDasharray: '3 3',

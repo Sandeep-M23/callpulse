@@ -1,3 +1,8 @@
+import { RunSnapshot } from '@/@types/api';
+import { Tone } from '@/components/shared/tones';
+import { TrendPill } from '@/components/shared/trend-pill';
+import { cn } from '@/lib/utils';
+import { formatDuration, formatPercent } from '@/utils/helpers/format';
 import {
   CircleCheck,
   CircleHelp,
@@ -8,11 +13,6 @@ import {
   Timer,
   TriangleAlert,
 } from 'lucide-react';
-import { RunSnapshot } from '@/@types/api';
-import { Tone } from '@/components/shared/tones';
-import { TrendPill } from '@/components/shared/trend-pill';
-import { cn } from '@/lib/utils';
-import { formatDuration, formatPercent } from '@/utils/helpers/format';
 import { SLA_MS, SlaState } from './sla';
 
 interface StatCardProps {
@@ -25,8 +25,8 @@ interface StatCardProps {
 // Compact white tile; the icon matches the sidebar's run icons: icon, label, value, one line of context.
 const StatCard = ({ icon: Icon, label, value, footer }: StatCardProps) => (
   <div className='bg-card shadow-card flex min-w-0 items-center gap-3.5 rounded-[16px] border px-4 py-3.5'>
-    <span className='bg-primary/15 text-primary grid size-11 shrink-0 place-items-center rounded-full'>
-      <Icon className='size-5' aria-hidden />
+    <span className='bg-primary grid size-10 shrink-0 place-items-center rounded-full text-white'>
+      <Icon className='size-4' aria-hidden />
     </span>
     <div className='min-w-0'>
       <p className='text-subtle-foreground truncate text-xs font-medium'>

@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { RecentCall, RecentOutcome } from '@/@types/api';
+import { PhoneCall } from 'lucide-react';
+import { AgentView, RecentCall, RecentOutcome } from '@/@types/api';
+import { Avatar, initials } from '@/components/shared/avatar';
 import { BandedColumn, BandedTable } from '@/components/shared/banded-table';
 import { FilterChips } from '@/components/shared/filter-chips';
 import { Panel } from '@/components/shared/panel';
 import { TONES } from '@/components/shared/tones';
 import { cn } from '@/lib/utils';
-import { formatDuration, shortId } from '@/utils/helpers/format';
+import { agentLabel, callLabel, formatDuration } from '@/utils/helpers/format';
 import { SLA_MS } from './sla';
 import { OUTCOME, OutcomeBadge } from './status-badge';
 
@@ -22,10 +24,18 @@ const FILTER_ORDER: RecentOutcome[] = [
 interface RecentCallsProps {
   runId: string;
   calls: RecentCall[];
+  /** Roster, to show agent names instead of ids. */
+  agents: AgentView[];
   className?: string;
 }
 
-export const RecentCalls = ({ runId, calls, className }: RecentCallsProps) => {
+export const RecentCalls = ({
+  runId,
+  calls,
+  agents,
+  className,
+}: RecentCallsProps) => {
+  const names = new Map(agents.map((a) => [a.agentId, a.name]));
   const [filter, setFilter] = useState<Filter>('all');
   const countOf = (outcome: RecentOutcome) =>
     calls.filter((c) => c.outcome === outcome).length;
@@ -37,7 +47,12 @@ export const RecentCalls = ({ runId, calls, className }: RecentCallsProps) => {
       key: 'call',
       header: 'Call',
       cell: (c) => (
-        <span className='font-medium'>#{shortId(c.callId, runId)}</span>
+        <span className='flex items-center gap-2.5'>
+          <Avatar>
+            <PhoneCall className='size-3.5' />
+          </Avatar>
+          <span className='font-medium'>{callLabel(c.callId, runId)}</span>
+        </span>
       ),
     },
     {
@@ -48,8 +63,17 @@ export const RecentCalls = ({ runId, calls, className }: RecentCallsProps) => {
     {
       key: 'agent',
       header: 'Agent',
-      cell: (c) => (c.agentId ? shortId(c.agentId, runId) : '–'),
-      className: 'text-subtle-foreground',
+      cell: (c) => {
+        if (!c.agentId)
+          return <span className='text-muted-foreground'>No agent</span>;
+        const name = agentLabel(c.agentId, runId, names);
+        return (
+          <span className='flex items-center gap-2.5'>
+            <Avatar>{initials(name)}</Avatar>
+            <span className='text-subtle-foreground'>{name}</span>
+          </span>
+        );
+      },
     },
     {
       key: 'wait',
