@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { ChartArea } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -10,15 +12,27 @@ import {
   YAxis,
 } from 'recharts';
 import { RunSnapshot } from '@/@types/api';
+import { FilterChips } from '@/components/shared/filter-chips';
 import { Panel } from '@/components/shared/panel';
 import { Tone, TONES } from '@/components/shared/tones';
 import { cn } from '@/lib/utils';
 import { formatClock } from '@/utils/helpers/format';
 
-// Both series always on: two lines don't need a filter.
 const SERIES: { key: 'inProgress' | 'waiting'; label: string; tone: Tone }[] = [
   { key: 'inProgress', label: 'In progress', tone: 'progress' },
   { key: 'waiting', label: 'Waiting', tone: 'waiting' },
+];
+
+type Range = 'all' | '5m' | '1m';
+const RANGE_MS: Record<Range, number> = {
+  all: Infinity,
+  '5m': 5 * 60_000,
+  '1m': 60_000,
+};
+const RANGES: { value: Range; label: string }[] = [
+  { value: 'all', label: 'Whole run' },
+  { value: '5m', label: 'Last 5 min' },
+  { value: '1m', label: 'Last 1 min' },
 ];
 
 const TEN_MINUTES_MS = 10 * 60_000;
@@ -56,7 +70,7 @@ const ChartTooltip = ({ active, label, payload }: TooltipContentProps) => {
   );
 };
 
-/** Calls in progress and waiting over sim time, with the run's call mix below. */
+/** Calls in progress and waiting over sim time, filtered to a time range. */
 export const QueueActivityChart = ({
   snapshot,
   className,
@@ -64,63 +78,63 @@ export const QueueActivityChart = ({
   snapshot: RunSnapshot;
   className?: string;
 }) => {
-  const { timeline, stats } = snapshot;
-  const span = timeline.length
-    ? timeline[timeline.length - 1].atMs - timeline[0].atMs
-    : 0;
-  // Short runs need seconds, or neighbouring ticks repeat the same minute.
+  const [range, setRange] = useState<Range>('all');
+  const { stats } = snapshot;
+  const last = snapshot.timeline.at(-1)?.atMs ?? 0;
+  const timeline = snapshot.timeline.filter(
+    (point) => point.atMs >= last - RANGE_MS[range]
+  );
+  const span = timeline.length ? last - timeline[0].atMs : 0;
+  // Short spans need seconds, or neighbouring ticks repeat the same minute.
   const tickFormat = (value: number) =>
     span < TEN_MINUTES_MS ? formatClock(value) : formatClock(value).slice(0, 5);
-
-  const segments: { label: string; value: number; tone: Tone }[] = [
-    { label: 'Waiting', value: stats.waiting, tone: 'waiting' },
-    { label: 'In progress', value: stats.in_progress, tone: 'progress' },
-    {
-      label: 'Completed',
-      value: stats.answered - stats.in_progress,
-      tone: 'good',
-    },
-    { label: 'Abandoned', value: stats.abandoned, tone: 'critical' },
-  ];
-  const other = Math.max(
-    0,
-    stats.total_calls - segments.reduce((sum, s) => sum + s.value, 0)
-  );
-  if (other)
-    segments.push({ label: 'Unanswered', value: other, tone: 'warning' });
+  const current = { inProgress: stats.in_progress, waiting: stats.waiting };
 
   return (
     <Panel
       title='Queue activity'
-      meta='sim time'
+      icon={ChartArea}
+      description='In progress and waiting over sim time'
       className={className}
       action={
-        <ul className='flex gap-4 text-xs' aria-label='Legend'>
-          {SERIES.map((series) => (
-            <li
-              key={series.key}
-              className='text-subtle-foreground flex items-center gap-1.5'
-            >
+        <FilterChips
+          label='Time range'
+          value={range}
+          options={RANGES}
+          onChange={setRange}
+        />
+      }
+      contentClassName='flex flex-col gap-4'
+    >
+      {/* Legend doubles as the current value of each series. */}
+      <ul className='flex gap-8' aria-label='Legend'>
+        {SERIES.map((series) => (
+          <li key={series.key} className='space-y-0.5'>
+            <span className='text-subtle-foreground flex items-center gap-1.5 text-xs'>
               <span
                 className={cn(
                   'h-0.5 w-3.5 rounded-full',
                   TONES[series.tone].mark
                 )}
               />
-              {series.label}
-            </li>
-          ))}
-        </ul>
-      }
-      contentClassName='flex flex-col gap-4'
-    >
+              {series.label} now
+            </span>
+            <span className='text-xl font-semibold tabular-nums'>
+              {current[series.key]}
+            </span>
+          </li>
+        ))}
+      </ul>
+
       {timeline.length < 2 ? (
-        <div className='text-muted-foreground grid min-h-40 flex-1 place-items-center text-sm xl:min-h-0'>
-          Activity appears once calls start arriving.
+        <div className='text-muted-foreground grid min-h-56 flex-1 place-items-center text-sm'>
+          {snapshot.timeline.length < 2
+            ? 'Activity appears once calls start arriving.'
+            : 'No activity in this range.'}
         </div>
       ) : (
         <div
-          className='-mx-2 min-h-40 flex-1 xl:min-h-0'
+          className='-mx-2 min-h-56 flex-1'
           role='img'
           aria-label='Area chart of calls in progress and waiting over simulated time'
         >
@@ -142,7 +156,7 @@ export const QueueActivityChart = ({
                     <stop
                       offset='0%'
                       stopColor={TONES[series.tone].stroke}
-                      stopOpacity={0.2}
+                      stopOpacity={0.18}
                     />
                     <stop
                       offset='100%'
@@ -162,7 +176,7 @@ export const QueueActivityChart = ({
                 tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
-                minTickGap={48}
+                minTickGap={56}
                 dy={6}
               />
               <YAxis
@@ -203,54 +217,6 @@ export const QueueActivityChart = ({
           </ResponsiveContainer>
         </div>
       )}
-
-      <div className='space-y-2.5'>
-        <div className='flex items-baseline justify-between text-xs'>
-          <span className='text-subtle-foreground font-medium'>
-            Calls in this run
-          </span>
-          <span className='text-sm font-semibold tabular-nums'>
-            {stats.total_calls}
-          </span>
-        </div>
-        <div
-          className='bg-surface-track flex h-2 gap-0.5 overflow-hidden rounded-full'
-          role='img'
-          aria-label={segments.map((s) => `${s.label} ${s.value}`).join(', ')}
-        >
-          {stats.total_calls > 0 &&
-            segments
-              .filter((s) => s.value > 0)
-              .map((s) => (
-                <div
-                  key={s.label}
-                  className={cn(
-                    'h-full first:rounded-l-full last:rounded-r-full',
-                    TONES[s.tone].mark
-                  )}
-                  style={{ width: `${(s.value / stats.total_calls) * 100}%` }}
-                  title={`${s.label}: ${s.value}`}
-                />
-              ))}
-        </div>
-        <ul className='flex flex-wrap gap-x-4 gap-y-1 text-xs'>
-          {segments.map((s) => (
-            <li
-              key={s.label}
-              className='text-subtle-foreground flex items-center gap-1.5'
-            >
-              <span
-                className={cn('size-2 rounded-full', TONES[s.tone].mark)}
-                aria-hidden
-              />
-              {s.label}
-              <span className='text-foreground font-semibold tabular-nums'>
-                {s.value}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
     </Panel>
   );
 };

@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+import { Users } from 'lucide-react';
 import { AgentStatus, AgentView } from '@/@types/api';
 import { Panel } from '@/components/shared/panel';
 import { TONES } from '@/components/shared/tones';
@@ -9,8 +13,10 @@ import {
   AgentStatusBadge,
 } from './status-badge';
 
-const SIZE = 92;
-const STROKE = 6;
+type Filter = 'all' | AgentStatus;
+
+const SIZE = 104;
+const STROKE = 7;
 const RING_GAP = 4;
 
 /** One concentric arc per status, coloured by the shared concept tones. */
@@ -77,13 +83,14 @@ interface AgentsPanelProps {
   className?: string;
 }
 
-/** Status summary on top, the full agent board scrolling below. */
+/** Status rings with a legend that filters the agent list below. */
 export const AgentsPanel = ({
   runId,
   agents,
   clockMs,
   className,
 }: AgentsPanelProps) => {
+  const [filter, setFilter] = useState<Filter>('all');
   const counts = Object.fromEntries(
     AGENT_STATUS_ORDER.map((status) => [
       status,
@@ -91,23 +98,36 @@ export const AgentsPanel = ({
     ])
   ) as Record<AgentStatus, number>;
   const reporting = agents.filter((a) => a.status).length;
-  const silent = agents.length - reporting;
+  const visible =
+    filter === 'all' ? agents : agents.filter((a) => a.status === filter);
+  // Clicking the active status again clears the filter.
+  const toggle = (status: AgentStatus) =>
+    setFilter(filter === status ? 'all' : status);
 
   return (
     <Panel
       title='Agents'
-      meta={agents.length}
+      icon={Users}
+      description={
+        filter === 'all'
+          ? `${agents.length} agents`
+          : `Showing ${AGENT_STATUS[filter].label.toLowerCase()}`
+      }
       className={className}
       contentClassName='flex flex-col gap-4'
       action={
-        silent > 0 ? (
-          <span className='text-muted-foreground text-[11px]'>
-            {silent} no status
-          </span>
-        ) : undefined
+        filter !== 'all' && (
+          <button
+            type='button'
+            onClick={() => setFilter('all')}
+            className='text-primary text-xs font-medium hover:underline'
+          >
+            Show all
+          </button>
+        )
       }
     >
-      <div className='flex items-center gap-3'>
+      <div className='flex items-center gap-4'>
         <div
           className='relative shrink-0'
           style={{ width: SIZE, height: SIZE }}
@@ -122,38 +142,60 @@ export const AgentsPanel = ({
             </div>
           </div>
         </div>
-        <ul className='flex-1 space-y-1.5 text-xs'>
-          {AGENT_STATUS_ORDER.map((status) => (
-            <li
-              key={status}
-              className='flex items-center justify-between gap-2'
-            >
-              <span className='text-subtle-foreground flex items-center gap-1.5 whitespace-nowrap'>
-                <span
+        <ul
+          className='flex-1 space-y-0.5'
+          role='radiogroup'
+          aria-label='Filter agents by status'
+        >
+          {AGENT_STATUS_ORDER.map((status) => {
+            const active = filter === status;
+            return (
+              <li key={status}>
+                <button
+                  type='button'
+                  role='radio'
+                  aria-checked={active}
+                  onClick={() => toggle(status)}
                   className={cn(
-                    'size-2 rounded-full',
-                    TONES[AGENT_STATUS[status].tone].mark
+                    'focus-visible:ring-ring flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs outline-none focus-visible:ring-2',
+                    active ? 'bg-secondary text-primary' : 'hover:bg-muted'
                   )}
-                  aria-hidden
-                />
-                {AGENT_STATUS[status].label}
-              </span>
-              <span className='font-semibold tabular-nums'>
-                {counts[status]}
-              </span>
-            </li>
-          ))}
+                >
+                  <span
+                    className={cn(
+                      'flex items-center gap-1.5 whitespace-nowrap',
+                      !active && 'text-subtle-foreground'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'size-2 rounded-full',
+                        TONES[AGENT_STATUS[status].tone].mark
+                      )}
+                      aria-hidden
+                    />
+                    {AGENT_STATUS[status].label}
+                  </span>
+                  <span className='font-semibold tabular-nums'>
+                    {counts[status]}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
-      <ul className='divide-border -mr-2 min-h-0 flex-1 divide-y overflow-y-auto border-t pr-2'>
-        {agents.length === 0 && (
-          <li className='text-muted-foreground py-3 text-sm'>No agents yet.</li>
+      <ul className='divide-border -mx-5 min-h-0 flex-1 divide-y overflow-y-auto border-t px-5'>
+        {visible.length === 0 && (
+          <li className='text-muted-foreground py-6 text-center text-sm'>
+            {agents.length ? 'No agents with this status.' : 'No agents yet.'}
+          </li>
         )}
-        {agents.map((agent) => (
-          <li key={agent.agentId} className='flex items-center gap-2.5 py-2.5'>
+        {visible.map((agent) => (
+          <li key={agent.agentId} className='flex items-center gap-3 py-3'>
             <span className='relative shrink-0'>
-              <span className='bg-secondary text-primary grid size-8 place-items-center rounded-full text-[11px] font-semibold'>
+              <span className='bg-secondary text-primary grid size-9 place-items-center rounded-full text-xs font-semibold'>
                 {initials(agent.name, shortId(agent.agentId, runId))}
               </span>
               <span
@@ -165,10 +207,10 @@ export const AgentsPanel = ({
               />
             </span>
             <div className='min-w-0 flex-1'>
-              <p className='truncate text-xs font-medium'>
+              <p className='truncate text-sm font-medium'>
                 {agent.name ?? 'Unnamed agent'}
               </p>
-              <p className='text-muted-foreground text-[10px] tabular-nums'>
+              <p className='text-muted-foreground text-xs tabular-nums'>
                 {agent.statusAtMs !== null && clockMs !== null
                   ? `for ${formatDuration(clockMs - agent.statusAtMs)}`
                   : 'never reported'}

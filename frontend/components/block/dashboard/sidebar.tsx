@@ -2,9 +2,7 @@
 
 import { Radio, Search } from 'lucide-react';
 import { RunSummary } from '@/@types/api';
-import { ConnectionStatus } from '@/components/shared/connection-status';
 import { Logo } from '@/components/shared/logo';
-import { ConnectionState } from '@/hooks/useLiveRun';
 import { useNow } from '@/hooks/useNow';
 import { cn } from '@/lib/utils';
 import { timeAgo } from '@/utils/helpers/format';
@@ -15,8 +13,6 @@ interface SidebarProps {
   onRunQueryChange: (value: string) => void;
   selectedRunId: string | null;
   onSelectRun: (runId: string) => void;
-  connection: ConnectionState;
-  lastUpdateAt: number | null;
 }
 
 /** Logo, run search, the run list as navigation, and live status at the bottom. */
@@ -26,8 +22,6 @@ export const Sidebar = ({
   onRunQueryChange,
   selectedRunId,
   onSelectRun,
-  connection,
-  lastUpdateAt,
 }: SidebarProps) => {
   const now = useNow(5_000);
   const visible = runs.filter((run) =>
@@ -35,7 +29,7 @@ export const Sidebar = ({
   );
 
   return (
-    <aside className='bg-card shadow-card hidden h-full max-h-[calc(100vh-2.5rem)] w-[260px] shrink-0 flex-col gap-6 rounded-[20px] px-5 py-7 lg:flex'>
+    <aside className='bg-card shadow-card sticky top-6 hidden h-[calc(100vh-3rem)] w-[260px] shrink-0 flex-col gap-6 rounded-[20px] border px-5 py-7 lg:flex'>
       <Logo className='px-1' />
 
       <label className='border-input focus-within:ring-ring flex items-center gap-2.5 rounded-[12px] border px-3.5 py-3 focus-within:ring-2'>
@@ -105,12 +99,6 @@ export const Sidebar = ({
           )}
         </ul>
       </nav>
-
-      <ConnectionStatus
-        state={connection}
-        lastUpdateAt={lastUpdateAt}
-        className='w-full'
-      />
     </aside>
   );
 };

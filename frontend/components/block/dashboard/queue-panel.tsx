@@ -1,8 +1,11 @@
-import { PhoneIncoming } from 'lucide-react';
+'use client';
+
+import { useState } from 'react';
+import { Hourglass, PhoneIncoming } from 'lucide-react';
 import { WaitingCall } from '@/@types/api';
+import { FilterChips } from '@/components/shared/filter-chips';
 import { Panel } from '@/components/shared/panel';
 import { TONES } from '@/components/shared/tones';
-import { TrendPill } from '@/components/shared/trend-pill';
 import { cn } from '@/lib/utils';
 import { formatDuration, shortId } from '@/utils/helpers/format';
 import { SLA_MS } from './sla';
@@ -15,83 +18,101 @@ interface QueuePanelProps {
   className?: string;
 }
 
-/** Callers on hold, longest first; bars fill toward the 20 s SLA. */
+const ALL = 'all';
+
+/** Callers on hold, longest first, filterable by queue; bars fill toward the 20s SLA. */
 export const QueuePanel = ({
   runId,
   calls,
   clockMs,
   className,
 }: QueuePanelProps) => {
-  const overSla = calls.filter(
-    (c) =>
-      c.queuedAtMs !== null &&
-      clockMs !== null &&
-      clockMs - c.queuedAtMs > SLA_MS
-  ).length;
+  const [queue, setQueue] = useState<string>(ALL);
+  const names = [...new Set(calls.map((c) => c.queue ?? 'none'))].sort();
+  // A queue can empty out while selected; fall back to all rather than show nothing.
+  const active = queue === ALL || names.includes(queue) ? queue : ALL;
+  const visible =
+    active === ALL
+      ? calls
+      : calls.filter((c) => (c.queue ?? 'none') === active);
 
   return (
     <Panel
-      title='Queue'
-      meta={calls.length}
+      title='Waiting now'
+      icon={Hourglass}
+      description='Longest hold first'
       className={className}
       scroll
-      action={
-        overSla > 0 ? (
-          <TrendPill tone='critical'>{overSla} past 20s</TrendPill>
-        ) : undefined
+      toolbar={
+        names.length > 1 && (
+          <FilterChips
+            label='Queue'
+            value={active}
+            onChange={setQueue}
+            options={[
+              { value: ALL, label: 'All', count: calls.length },
+              ...names.map((name) => ({
+                value: name,
+                label:
+                  name === 'none'
+                    ? 'No queue'
+                    : name[0].toUpperCase() + name.slice(1),
+                count: calls.filter((c) => (c.queue ?? 'none') === name).length,
+              })),
+            ]}
+          />
+        )
       }
     >
-      {calls.length === 0 ? (
-        <p className='text-muted-foreground grid h-full min-h-24 place-items-center text-sm'>
+      {visible.length === 0 ? (
+        <p className='text-muted-foreground grid h-full min-h-32 place-items-center text-sm'>
           No one is waiting.
         </p>
       ) : (
-        <ul className='space-y-3'>
-          {calls.map((call) => {
+        <ul className='divide-border divide-y'>
+          {visible.map((call) => {
             const wait =
               call.queuedAtMs !== null && clockMs !== null
                 ? clockMs - call.queuedAtMs
                 : null;
             const late = wait !== null && wait > SLA_MS;
+            const tone = late ? TONES.critical : TONES.waiting;
             return (
-              <li key={call.callId} className='space-y-1.5'>
-                <div className='flex items-baseline justify-between gap-2'>
-                  <p className='min-w-0 truncate text-[13px] font-medium tabular-nums'>
-                    {call.from ?? 'Unknown caller'}
-                  </p>
+              <li key={call.callId} className='space-y-2 py-3.5 first:pt-0'>
+                <div className='flex items-baseline justify-between gap-3'>
+                  <div className='min-w-0'>
+                    <p className='truncate text-sm font-medium tabular-nums'>
+                      {call.from ?? 'Unknown caller'}
+                    </p>
+                    <p className='text-muted-foreground flex items-center gap-1 text-xs'>
+                      #{shortId(call.callId, runId)} ·{' '}
+                      {call.queue ?? 'no queue'}
+                      {call.ringingAgentId && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <PhoneIncoming className='size-3' aria-hidden />
+                          ringing {shortId(call.ringingAgentId, runId)}
+                        </>
+                      )}
+                    </p>
+                  </div>
                   <span
                     className={cn(
-                      'shrink-0 text-[13px] font-semibold tabular-nums',
-                      late ? TONES.critical.text : TONES.waiting.text
+                      'shrink-0 text-sm font-semibold tabular-nums',
+                      tone.text
                     )}
                   >
                     {formatDuration(wait)}
                   </span>
                 </div>
-                <div
-                  className='bg-surface-track h-1.5 rounded-full'
-                  aria-hidden
-                >
+                <div className='bg-surface-track h-1 rounded-full' aria-hidden>
                   <div
-                    className={cn(
-                      'h-full rounded-full',
-                      late ? TONES.critical.mark : TONES.waiting.mark
-                    )}
+                    className={cn('h-full rounded-full', tone.mark)}
                     style={{
                       width: `${wait === null ? 0 : Math.min(wait / SLA_MS, 1) * 100}%`,
                     }}
                   />
                 </div>
-                <p className='text-muted-foreground flex items-center gap-1 text-[11px]'>
-                  #{shortId(call.callId, runId)} · {call.queue ?? 'no queue'}
-                  {call.ringingAgentId && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <PhoneIncoming className='size-3' aria-hidden />
-                      ringing {shortId(call.ringingAgentId, runId)}
-                    </>
-                  )}
-                </p>
               </li>
             );
           })}

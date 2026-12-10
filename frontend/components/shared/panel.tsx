@@ -2,10 +2,13 @@ import { cn } from '@/lib/utils';
 
 interface PanelProps {
   title: string;
-  /** Small count or note beside the title. */
-  meta?: React.ReactNode;
-  /** Right side of the header: a tag, legend or control. */
+  icon: React.ComponentType<{ className?: string }>;
+  /** One short line under the title. */
+  description?: React.ReactNode;
+  /** Right side of the header: a control. */
   action?: React.ReactNode;
+  /** A row above the content, usually filters. */
+  toolbar?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
   contentClassName?: string;
@@ -13,11 +16,13 @@ interface PanelProps {
   scroll?: boolean;
 }
 
-/** The one card shape: white, 20px radius, soft shadow, fills its grid cell. */
+/** The one card shape: a header bar (icon, title, description) over the content. */
 export const Panel = ({
   title,
-  meta,
+  icon: Icon,
+  description,
   action,
+  toolbar,
   children,
   className,
   contentClassName,
@@ -26,25 +31,33 @@ export const Panel = ({
   <section
     aria-label={title}
     className={cn(
-      'bg-card text-card-foreground shadow-card flex min-h-0 min-w-0 flex-col gap-4 rounded-[20px] p-5',
+      'bg-card text-card-foreground shadow-card flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[20px] border',
       className
     )}
   >
-    <header className='flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-2'>
-      <h2 className='flex items-baseline gap-2 text-[15px] font-semibold'>
-        {title}
-        {meta !== undefined && (
-          <span className='text-muted-foreground text-xs font-medium tabular-nums'>
-            {meta}
-          </span>
-        )}
-      </h2>
+    <header className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b px-5 py-4'>
+      <div className='flex min-w-0 items-center gap-3'>
+        <span className='bg-secondary text-primary grid size-9 shrink-0 place-items-center rounded-[10px]'>
+          <Icon className='size-[18px]' aria-hidden />
+        </span>
+        <div className='min-w-0'>
+          <h2 className='truncate text-[15px] leading-tight font-semibold'>
+            {title}
+          </h2>
+          {description && (
+            <p className='text-muted-foreground truncate text-xs'>
+              {description}
+            </p>
+          )}
+        </div>
+      </div>
       {action}
     </header>
+    {toolbar && <div className='px-5 pt-4'>{toolbar}</div>}
     <div
       className={cn(
-        'min-h-0 flex-1',
-        scroll && '-mr-2 overflow-y-auto pr-2',
+        'min-h-0 flex-1 px-5 py-4',
+        scroll && 'overflow-y-auto',
         contentClassName
       )}
     >

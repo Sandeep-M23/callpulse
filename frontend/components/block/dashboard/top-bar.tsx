@@ -1,10 +1,10 @@
 'use client';
 
-import { Clock, Settings } from 'lucide-react';
-import { RunSummary } from '@/@types/api';
+import { Radio, Settings, Target } from 'lucide-react';
+import { RunSnapshot, RunSummary } from '@/@types/api';
 import { ConnectionStatus } from '@/components/shared/connection-status';
 import { Logo } from '@/components/shared/logo';
-import { Label } from '@/components/ui/label';
+import { PopoverHeading, PopoverRow } from '@/components/shared/popover-row';
 import {
   Popover,
   PopoverContent,
@@ -19,8 +19,8 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { ConnectionState } from '@/hooks/useLiveRun';
-import { formatClock } from '@/utils/helpers/format';
 import { SLA_TARGET_OPTIONS } from './sla';
+import { HealthButton } from './system-health';
 
 interface TopBarProps {
   runs: RunSummary[];
@@ -33,6 +33,7 @@ interface TopBarProps {
   connection: ConnectionState;
   lastUpdateAt: number | null;
   clockMs: number | null;
+  health: Pick<RunSnapshot, 'delivery' | 'pipeline'> | null;
 }
 
 type SettingsProps = Pick<
@@ -51,35 +52,31 @@ const SettingsButton = ({
       <button
         type='button'
         aria-label='Settings'
-        className='bg-card shadow-card hover:text-primary focus-visible:ring-ring data-[state=open]:text-primary grid size-10 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2'
+        className='bg-primary text-primary-foreground focus-visible:ring-ring grid size-10 shrink-0 place-items-center rounded-full outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-offset-2'
       >
         <Settings className='size-4' aria-hidden />
       </button>
     </PopoverTrigger>
-    <PopoverContent align='end' className='w-72 space-y-4 rounded-[12px] p-4'>
-      <h2 className='text-label-foreground text-xs font-semibold tracking-wide uppercase'>
-        Settings
-      </h2>
-      <div className='flex items-center justify-between gap-3'>
-        <Label htmlFor='follow-latest' className='flex-col items-start gap-0.5'>
-          <span className='text-sm font-medium'>Follow latest run</span>
-          <span className='text-muted-foreground text-xs font-normal'>
-            Switch to new runs as they start
-          </span>
-        </Label>
+    <PopoverContent align='end' className='w-80 space-y-4 rounded-[14px] p-4'>
+      <PopoverHeading title='Settings' />
+      <PopoverRow
+        icon={Radio}
+        tone='progress'
+        label={<label htmlFor='follow-latest'>Follow latest run</label>}
+        hint='Switch to new runs as they start'
+      >
         <Switch
           id='follow-latest'
           checked={followLatest}
           onCheckedChange={onFollowLatestChange}
         />
-      </div>
-      <div className='flex items-center justify-between gap-3'>
-        <div className='space-y-0.5'>
-          <p className='text-sm font-medium'>SLA target</p>
-          <p className='text-muted-foreground text-xs'>
-            Alert below this service level
-          </p>
-        </div>
+      </PopoverRow>
+      <PopoverRow
+        icon={Target}
+        tone='good'
+        label='SLA target'
+        hint='Alert below this service level'
+      >
         <Select
           value={String(slaTarget)}
           onValueChange={(v) => onSlaTargetChange(Number(v))}
@@ -99,12 +96,12 @@ const SettingsButton = ({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </PopoverRow>
     </PopoverContent>
   </Popover>
 );
 
-/** Page title and current run on the left; sim clock and settings on the right. */
+/** Title and highlighted run on the left; live status + sim clock, health and settings on the right. */
 export const TopBar = ({
   runs,
   selectedRunId,
@@ -112,13 +109,13 @@ export const TopBar = ({
   connection,
   lastUpdateAt,
   clockMs,
+  health,
   ...settings
 }: TopBarProps) => (
   <header className='flex shrink-0 flex-col gap-3'>
-    {/* Phones: the sidebar is hidden, so brand, status and run picker live here. */}
+    {/* Phones: the sidebar is hidden, so brand and the run picker live here. */}
     <div className='flex items-center justify-between gap-3 lg:hidden'>
       <Logo />
-      <ConnectionStatus state={connection} lastUpdateAt={lastUpdateAt} />
     </div>
     <div className='lg:hidden'>
       <Select value={selectedRunId ?? undefined} onValueChange={onSelectRun}>
@@ -138,27 +135,31 @@ export const TopBar = ({
       </Select>
     </div>
 
-    <div className='flex items-center justify-between gap-4'>
+    <div className='flex flex-wrap items-center justify-between gap-3'>
       <div className='min-w-0'>
-        <h1 className='text-xl font-semibold tracking-tight'>
+        <h1 className='truncate text-lg font-semibold tracking-tight sm:text-2xl'>
           Live operations
         </h1>
-        <p className='text-muted-foreground truncate text-xs'>
-          {selectedRunId ? `Run ${selectedRunId}` : 'No run selected'}
+        <p className='text-muted-foreground mt-1 hidden items-center gap-2 text-sm sm:flex'>
+          Run
+          {selectedRunId ? (
+            <span className='bg-secondary text-primary-text border-primary/20 truncate rounded-md border px-2 py-0.5 font-mono text-xs font-semibold'>
+              {selectedRunId}
+            </span>
+          ) : (
+            'none selected'
+          )}
         </p>
       </div>
-      <div className='flex shrink-0 items-center gap-3'>
-        <div
-          className='bg-card shadow-card inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs'
-          title='Simulated time: the latest event time seen in this run'
-        >
-          <Clock className='text-primary size-3.5' aria-hidden />
-          <span className='sr-only'>Simulated time</span>
-          <span className='font-semibold tabular-nums'>
-            {formatClock(clockMs)}
-          </span>
-          <span className='text-muted-foreground'>sim</span>
-        </div>
+      <div className='flex shrink-0 items-center gap-2.5'>
+        <ConnectionStatus
+          state={connection}
+          lastUpdateAt={lastUpdateAt}
+          clockMs={clockMs}
+        />
+        {health && (
+          <HealthButton delivery={health.delivery} pipeline={health.pipeline} />
+        )}
         <SettingsButton {...settings} />
       </div>
     </div>

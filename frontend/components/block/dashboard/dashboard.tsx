@@ -10,27 +10,22 @@ import { slaThresholdAtom } from '@/store/atoms/dashboard';
 import { formatPercent } from '@/utils/helpers/format';
 import { AgentsPanel } from './agents-panel';
 import { EmptyState } from './empty-state';
-import { KpiRow } from './kpi-row';
+import { ServiceLevelBar, StatCards } from './kpi-row';
 import { QueueActivityChart } from './queue-activity-chart';
 import { QueuePanel } from './queue-panel';
 import { RecentCalls } from './recent-calls';
 import { Sidebar } from './sidebar';
 import { slaStateOf } from './sla';
-import { SystemHealth } from './system-health';
 import { TopBar } from './top-bar';
 
 export const DashboardSkeleton = () => (
-  <div
-    className='flex min-h-0 flex-1 flex-col gap-4'
-    aria-busy
-    aria-label='Loading run'
-  >
-    <div className='grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5'>
-      {Array.from({ length: 5 }, (_, i) => (
-        <Skeleton key={i} className='h-[104px] rounded-[20px]' />
+  <div className='flex flex-col gap-6' aria-busy aria-label='Loading run'>
+    <div className='grid grid-cols-2 gap-4 xl:grid-cols-4'>
+      {Array.from({ length: 4 }, (_, i) => (
+        <Skeleton key={i} className='h-[76px] rounded-[16px]' />
       ))}
     </div>
-    <Skeleton className='min-h-80 flex-1 rounded-[20px]' />
+    <Skeleton className='h-[440px] rounded-[20px]' />
   </div>
 );
 
@@ -70,19 +65,17 @@ export const Dashboard = () => {
   const noRuns = !runsLoading && !runsError && runs.length === 0;
 
   return (
-    // Desktop: exactly one screen; long lists scroll inside their own cards.
-    <div className='mx-auto flex w-full max-w-[1680px] gap-5 p-4 sm:p-5 xl:h-screen xl:overflow-hidden'>
+    // Long lists scroll inside fixed-height cards so rows stay aligned.
+    <div className='mx-auto flex w-full max-w-[1600px] items-start gap-6 p-4 sm:p-6'>
       <Sidebar
         runs={runs}
         runQuery={runQuery}
         onRunQueryChange={setRunQuery}
         selectedRunId={selectedRunId}
         onSelectRun={selectRun}
-        connection={connection}
-        lastUpdateAt={lastUpdateAt}
       />
 
-      <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-4'>
+      <div className='flex min-w-0 flex-1 flex-col gap-6'>
         <TopBar
           runs={runs}
           selectedRunId={selectedRunId}
@@ -94,6 +87,7 @@ export const Dashboard = () => {
           connection={connection}
           lastUpdateAt={lastUpdateAt}
           clockMs={snapshot?.clockMs ?? null}
+          health={snapshot ?? null}
         />
 
         {runsError && !snapshot && (
@@ -110,45 +104,38 @@ export const Dashboard = () => {
         )}
 
         {snapshot && (
-          <main className='flex min-h-0 flex-1 flex-col gap-4'>
-            <KpiRow
+          <main className='flex flex-col gap-6'>
+            <ServiceLevelBar
               snapshot={snapshot}
               slaTarget={slaTarget}
               slaState={slaState}
             />
+            <StatCards snapshot={snapshot} />
 
-            {/*
-              xl+: chart | queue | agents (agents spans both rows)
-                   recent calls (chart + queue width) | agents
-            */}
-            <div className='grid min-h-0 flex-1 gap-4 md:grid-cols-2 xl:grid-cols-12 xl:grid-rows-[minmax(0,1.15fr)_minmax(0,1fr)]'>
+            {/* xl+: two-thirds / one-third rows with matched heights; lists scroll inside. */}
+            <div className='grid gap-6 xl:grid-cols-3'>
               <QueueActivityChart
                 snapshot={snapshot}
-                className='min-h-80 md:col-span-2 xl:col-span-6 xl:min-h-0'
+                className='h-[400px] xl:col-span-2 xl:h-[440px]'
               />
               <QueuePanel
                 runId={snapshot.runId}
                 calls={snapshot.waiting}
                 clockMs={snapshot.clockMs}
-                className='max-h-96 xl:col-span-3 xl:max-h-none'
+                className='max-h-[440px] xl:h-[440px]'
+              />
+              <RecentCalls
+                runId={snapshot.runId}
+                calls={snapshot.recent}
+                className='max-h-[480px] xl:col-span-2 xl:h-[480px]'
               />
               <AgentsPanel
                 runId={snapshot.runId}
                 agents={snapshot.agents}
                 clockMs={snapshot.clockMs}
-                className='max-h-[32rem] xl:col-span-3 xl:row-span-2 xl:max-h-none'
-              />
-              <RecentCalls
-                runId={snapshot.runId}
-                calls={snapshot.recent}
-                className='max-h-96 md:col-span-2 xl:col-span-9 xl:max-h-none'
+                className='max-h-[480px] xl:h-[480px]'
               />
             </div>
-
-            <SystemHealth
-              delivery={snapshot.delivery}
-              pipeline={snapshot.pipeline}
-            />
           </main>
         )}
       </div>

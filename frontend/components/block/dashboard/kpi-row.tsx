@@ -1,6 +1,7 @@
 import {
   CircleCheck,
   CircleHelp,
+  Gauge,
   Hourglass,
   PhoneCall,
   PhoneMissed,
@@ -8,100 +9,36 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { RunSnapshot } from '@/@types/api';
-import { Tone, TONES } from '@/components/shared/tones';
+import { Tone } from '@/components/shared/tones';
+import { TrendPill } from '@/components/shared/trend-pill';
 import { cn } from '@/lib/utils';
 import { formatDuration, formatPercent } from '@/utils/helpers/format';
 import { SLA_MS, SlaState } from './sla';
 
-interface KpiProps {
+interface StatCardProps {
   icon: React.ComponentType<{ className?: string }>;
-  tone: Tone;
   label: string;
   value: string;
-  detail: React.ReactNode;
+  footer: React.ReactNode;
 }
 
-// Every metric card has the same shape; the icon chip carries the concept's tone.
-const Kpi = ({ icon: Icon, tone, label, value, detail }: KpiProps) => (
-  <div className='bg-card shadow-card flex h-full min-w-0 items-center gap-3 rounded-[20px] p-4'>
-    <span
-      className={cn(
-        'grid size-10 shrink-0 place-items-center rounded-full',
-        TONES[tone].chip
-      )}
-    >
+// Compact brand-purple tile: icon, label, value, one line of context.
+const StatCard = ({ icon: Icon, label, value, footer }: StatCardProps) => (
+  <div className='bg-primary text-primary-foreground flex min-w-0 items-center gap-3 rounded-[16px] px-4 py-3.5'>
+    <span className='grid size-10 shrink-0 place-items-center rounded-full bg-white/15'>
       <Icon className='size-[18px]' aria-hidden />
     </span>
     <div className='min-w-0'>
-      <p className='text-subtle-foreground truncate text-xs font-medium'>
-        {label}
-      </p>
-      <p className='text-2xl leading-tight font-semibold tabular-nums'>
+      <p className='truncate text-xs font-medium text-white/80'>{label}</p>
+      <p className='text-xl leading-tight font-semibold tabular-nums'>
         {value}
       </p>
-      <p className='text-muted-foreground truncate text-[11px]'>{detail}</p>
+      <p className='truncate text-[11px] text-white/75'>{footer}</p>
     </div>
   </div>
 );
 
-const SLA_COPY: Record<
-  SlaState,
-  { icon: typeof CircleCheck; text: (t: number) => string }
-> = {
-  on_target: { icon: CircleCheck, text: (t) => `On target (${t}%)` },
-  below_target: { icon: TriangleAlert, text: (t) => `Below ${t}% target` },
-  insufficient: { icon: CircleHelp, text: () => 'Needs 5 resolved calls' },
-};
-
-// The headline metric: same footprint as the others, filled in brand purple.
-const ServiceLevel = ({
-  value,
-  target,
-  state,
-}: {
-  value: number;
-  target: number;
-  state: SlaState;
-}) => {
-  const copy = SLA_COPY[state];
-  const Icon = copy.icon;
-  return (
-    <div className='bg-primary text-primary-foreground flex h-full min-w-0 flex-col justify-center gap-2 rounded-[20px] p-4'>
-      <div className='flex items-baseline justify-between gap-2'>
-        <p className='truncate text-xs font-medium opacity-90'>Service level</p>
-        <span className='hidden text-[10px] whitespace-nowrap opacity-80 2xl:inline'>
-          answered ≤ 20s
-        </span>
-      </div>
-      <p className='text-2xl leading-tight font-semibold tabular-nums'>
-        {formatPercent(value)}
-      </p>
-      {/* Bullet bar: fill is the value, the tick is the target. */}
-      <div className='relative h-1.5 rounded-full bg-white/25' aria-hidden>
-        <div
-          className='h-full rounded-full bg-white'
-          style={{ width: `${Math.min(value, 100)}%` }}
-        />
-        <div
-          className='absolute -top-1 h-3.5 w-0.5 rounded-full bg-white'
-          style={{ left: `calc(${target}% - 1px)` }}
-        />
-      </div>
-      <p className='flex items-center gap-1 truncate text-[11px] opacity-90'>
-        <Icon className='size-3 shrink-0' aria-hidden />
-        {copy.text(target)}
-      </p>
-    </div>
-  );
-};
-
-interface KpiRowProps {
-  snapshot: RunSnapshot;
-  slaTarget: number;
-  slaState: SlaState;
-}
-
-export const KpiRow = ({ snapshot, slaTarget, slaState }: KpiRowProps) => {
+export const StatCards = ({ snapshot }: { snapshot: RunSnapshot }) => {
   const { stats, waiting, clockMs } = snapshot;
   const resolved = stats.answered + stats.abandoned;
   const longestWait =
@@ -112,30 +49,23 @@ export const KpiRow = ({ snapshot, slaTarget, slaState }: KpiRowProps) => {
   return (
     <section
       aria-label='Key metrics'
-      className='grid shrink-0 grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5'
+      className='grid grid-cols-2 gap-4 xl:grid-cols-4'
     >
-      <div className='col-span-2 md:col-span-1'>
-        <ServiceLevel
-          value={stats.sla_percent}
-          target={slaTarget}
-          state={slaState}
-        />
-      </div>
-      <Kpi
+      <StatCard
         icon={Hourglass}
-        tone='waiting'
         label='Calls waiting'
         value={String(stats.waiting)}
-        detail={
+        footer={
           longestWait === null ? (
-            'Queue is empty'
+            'No one on hold'
           ) : (
             <>
               Longest{' '}
               <span
                 className={cn(
+                  'font-semibold',
                   longestWait > SLA_MS &&
-                    'text-status-critical-text font-semibold'
+                    'text-white underline decoration-2 underline-offset-2'
                 )}
               >
                 {formatDuration(longestWait)}
@@ -144,27 +74,115 @@ export const KpiRow = ({ snapshot, slaTarget, slaState }: KpiRowProps) => {
           )
         }
       />
-      <Kpi
+      <StatCard
         icon={PhoneCall}
-        tone='progress'
         label='In progress'
         value={String(stats.in_progress)}
-        detail={`${stats.answered} answered in total`}
+        footer={`${stats.answered} answered in total`}
       />
-      <Kpi
+      <StatCard
         icon={Timer}
-        tone='neutral'
         label='Average wait'
-        value={`${stats.avg_wait_seconds.toFixed(1)}s`}
-        detail='Queue to answer'
+        value={formatDuration(stats.avg_wait_seconds * 1000)}
+        footer='Queue to answer'
       />
-      <Kpi
+      <StatCard
         icon={PhoneMissed}
-        tone='critical'
         label='Abandoned'
         value={String(stats.abandoned)}
-        detail={`${formatPercent(resolved ? (stats.abandoned / resolved) * 100 : 0)} of resolved`}
+        footer={`${formatPercent(resolved ? (stats.abandoned / resolved) * 100 : 0)} of ${resolved} resolved`}
       />
+    </section>
+  );
+};
+
+const SLA_TAG: Record<
+  SlaState,
+  { tone: Tone; text: string; icon: typeof CircleCheck }
+> = {
+  on_target: { tone: 'good', text: 'On target', icon: CircleCheck },
+  below_target: { tone: 'critical', text: 'Below target', icon: TriangleAlert },
+  insufficient: {
+    tone: 'neutral',
+    text: 'Needs 5 resolved calls',
+    icon: CircleHelp,
+  },
+};
+
+interface ServiceLevelBarProps {
+  snapshot: RunSnapshot;
+  slaTarget: number;
+  slaState: SlaState;
+}
+
+/** The headline metric as its own full-width bar: value, state, and a bullet bar to the target. */
+export const ServiceLevelBar = ({
+  snapshot,
+  slaTarget,
+  slaState,
+}: ServiceLevelBarProps) => {
+  const { stats } = snapshot;
+  const tag = SLA_TAG[slaState];
+  const fill = Math.min(stats.sla_percent, 100);
+
+  return (
+    <section
+      aria-label='Service level'
+      className='bg-card shadow-card flex flex-col gap-4 rounded-[20px] border px-5 py-4 md:flex-row md:items-center md:gap-8'
+    >
+      <div className='flex shrink-0 items-center gap-3'>
+        <span className='bg-secondary text-primary grid size-10 place-items-center rounded-[10px]'>
+          <Gauge className='size-5' aria-hidden />
+        </span>
+        <div>
+          <p className='text-subtle-foreground text-xs font-medium'>
+            Service level
+          </p>
+          <div className='flex items-center gap-2'>
+            <p className='text-2xl leading-tight font-semibold tabular-nums'>
+              {formatPercent(stats.sla_percent)}
+            </p>
+            <TrendPill tone={tag.tone} icon={tag.icon}>
+              {tag.text}
+            </TrendPill>
+          </div>
+        </div>
+      </div>
+
+      <div className='min-w-0 flex-1 space-y-2'>
+        <div className='relative pt-5'>
+          {/* Target marker with its label above the track. */}
+          <span
+            className='text-foreground absolute top-0 -translate-x-1/2 text-[11px] font-semibold whitespace-nowrap'
+            style={{ left: `${slaTarget}%` }}
+          >
+            Target {slaTarget}%
+          </span>
+          <div className='bg-surface-track relative h-2.5 rounded-full'>
+            <div
+              className={cn(
+                'h-full rounded-full',
+                slaState === 'below_target'
+                  ? 'bg-status-critical'
+                  : 'bg-primary'
+              )}
+              style={{ width: `${fill}%` }}
+            />
+            <div
+              className='bg-foreground absolute -top-1 h-[18px] w-0.5 rounded-full'
+              style={{ left: `calc(${slaTarget}% - 1px)` }}
+              aria-hidden
+            />
+          </div>
+        </div>
+        <div className='text-muted-foreground flex justify-between text-[11px]'>
+          <span>
+            Calls answered within 20s, out of {stats.answered + stats.abandoned}{' '}
+            resolved
+          </span>
+          <span className='tabular-nums'>100%</span>
+        </div>
+      </div>
     </section>
   );
 };
