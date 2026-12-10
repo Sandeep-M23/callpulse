@@ -1,3 +1,4 @@
+import { TimelinePoint } from '../domain/timeline';
 import { CallOutcome, Stats } from './projection';
 import { AgentStatus } from './webhook-event';
 
@@ -60,12 +61,16 @@ export interface RunSnapshot {
   exists: boolean;
   /** Projected events applied; clients drop snapshots older than they hold. */
   version: number;
+  /** Distinct events stored for the run. */
+  eventCount: number;
   /** The run's "now": the latest occurred_at seen (simulated clock). */
   clockMs: number | null;
   stats: Stats;
   waiting: WaitingCall[];
   agents: AgentView[];
   recent: RecentCall[];
+  /** Calls waiting and in progress over simulated time. */
+  timeline: TimelinePoint[];
   delivery: DeliveryHealth;
   pipeline: PipelineHealth;
   generatedAt: string;

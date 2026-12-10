@@ -2,6 +2,7 @@ import { QueryTypes } from 'sequelize';
 import { sequelize } from '../../../shared/config/db';
 import { computeStats } from '../../../shared/domain/compute-stats';
 import { callOutcome, waitMs } from '../../../shared/domain/merge-call';
+import { buildTimeline } from '../../../shared/domain/timeline';
 import { RunRef } from '../../../shared/interfaces/live-bus';
 import {
   DeliveryHealth,
@@ -111,8 +112,12 @@ export const buildRunSnapshot = async (
   if (catchUp) await catchUpRun(run);
 
   const [[runRow], calls, agents, delivery, pipeline] = await Promise.all([
-    sequelize.query<{ version: number; clock_ms: string }>(
-      'SELECT version, clock_ms FROM runs WHERE account_id = :accountId AND run_id = :runId',
+    sequelize.query<{
+      version: number;
+      event_count: number;
+      clock_ms: string;
+    }>(
+      'SELECT version, event_count, clock_ms FROM runs WHERE account_id = :accountId AND run_id = :runId',
       { replacements: { ...run }, type: QueryTypes.SELECT }
     ),
     loadRunCalls(run),
@@ -120,6 +125,8 @@ export const buildRunSnapshot = async (
     loadDelivery(run),
     loadPipeline(run),
   ]);
+
+  const clockMs = runRow ? Number(runRow.clock_ms) : null;
 
   const waiting = calls
     .filter(call => callOutcome(call) === 'waiting')
@@ -148,7 +155,8 @@ export const buildRunSnapshot = async (
     ...run,
     exists: Boolean(runRow),
     version: runRow?.version ?? 0,
-    clockMs: runRow ? Number(runRow.clock_ms) : null,
+    eventCount: runRow?.event_count ?? 0,
+    clockMs,
     stats: computeStats(calls, agents),
     waiting,
     agents: [...agents]
@@ -160,6 +168,7 @@ export const buildRunSnapshot = async (
         statusAtMs: agent.statusAtMs,
       })),
     recent,
+    timeline: buildTimeline(calls, clockMs),
     delivery,
     pipeline,
     generatedAt: new Date().toISOString(),
