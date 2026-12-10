@@ -2,7 +2,6 @@ import { cn } from '@/lib/utils';
 
 interface PanelProps {
   title: string;
-  icon: React.ComponentType<{ className?: string }>;
   /** One short line under the title. */
   description?: React.ReactNode;
   /** Right side of the header: a control. */
@@ -16,10 +15,9 @@ interface PanelProps {
   scroll?: boolean;
 }
 
-/** The one card shape: a header bar (icon, title, description) over the content. */
+/** The one card shape: a header (accent bar, title, description) over the content. */
 export const Panel = ({
   title,
-  icon: Icon,
   description,
   action,
   toolbar,
@@ -35,18 +33,16 @@ export const Panel = ({
       className
     )}
   >
-    {/* Tinted header band with a solid brand icon, set apart from the content by a rule. */}
-    <header className='bg-surface-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b px-5 py-3.5'>
-      <div className='flex min-w-0 items-center gap-3'>
-        <span className='bg-primary text-primary-foreground grid size-9 shrink-0 place-items-center rounded-[10px]'>
-          <Icon className='size-[18px]' aria-hidden />
-        </span>
+    {/* Purple accent bar beside the title block; a rule separates header from content. */}
+    <header className='flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b px-5 py-4'>
+      <div className='flex min-w-0 items-stretch gap-3'>
+        <span className='bg-primary w-1 shrink-0 rounded-full' aria-hidden />
         <div className='min-w-0'>
-          <h2 className='truncate text-[15px] leading-tight font-semibold tracking-tight'>
+          <h2 className='truncate text-base leading-tight font-semibold tracking-tight'>
             {title}
           </h2>
           {description && (
-            <p className='text-muted-foreground mt-0.5 truncate text-xs'>
+            <p className='text-muted-foreground mt-1 truncate text-xs'>
               {description}
             </p>
           )}

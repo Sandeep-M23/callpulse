@@ -22,10 +22,10 @@ interface StatCardProps {
   footer: React.ReactNode;
 }
 
-// Compact white tile with a solid brand icon: icon, label, value, one line of context.
+// Compact white tile; the icon matches the sidebar's run icons: icon, label, value, one line of context.
 const StatCard = ({ icon: Icon, label, value, footer }: StatCardProps) => (
   <div className='bg-card shadow-card flex min-w-0 items-center gap-3.5 rounded-[16px] border px-4 py-3.5'>
-    <span className='bg-primary text-primary-foreground grid size-11 shrink-0 place-items-center rounded-[12px]'>
+    <span className='bg-primary/15 text-primary grid size-11 shrink-0 place-items-center rounded-full'>
       <Icon className='size-5' aria-hidden />
     </span>
     <div className='min-w-0'>
@@ -135,7 +135,7 @@ export const ServiceLevelBar = ({
       className='bg-card shadow-card flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[16px] border px-4 py-2.5'
     >
       <div className='flex shrink-0 items-center gap-2.5'>
-        <span className='bg-primary text-primary-foreground grid size-8 place-items-center rounded-[9px]'>
+        <span className='bg-primary/15 text-primary grid size-8 place-items-center rounded-full'>
           <Gauge className='size-4' aria-hidden />
         </span>
         <span className='text-subtle-foreground text-sm font-medium'>

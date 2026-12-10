@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { History } from 'lucide-react';
 import { RecentCall, RecentOutcome } from '@/@types/api';
 import { BandedColumn, BandedTable } from '@/components/shared/banded-table';
 import { FilterChips } from '@/components/shared/filter-chips';
@@ -72,7 +71,6 @@ export const RecentCalls = ({ runId, calls, className }: RecentCallsProps) => {
   return (
     <Panel
       title='Recent calls'
-      icon={History}
       description='Answered or ended, latest first'
       className={className}
       contentClassName='pt-0'

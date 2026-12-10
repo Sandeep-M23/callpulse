@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Users } from 'lucide-react';
 import { AgentStatus, AgentView } from '@/@types/api';
 import { Panel } from '@/components/shared/panel';
 import { TONES } from '@/components/shared/tones';
@@ -107,7 +106,6 @@ export const AgentsPanel = ({
   return (
     <Panel
       title='Agents'
-      icon={Users}
       description={
         filter === 'all'
           ? `${agents.length} agents`

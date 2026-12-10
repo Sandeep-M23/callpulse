@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Hourglass, PhoneIncoming } from 'lucide-react';
+import { PhoneIncoming } from 'lucide-react';
 import { WaitingCall } from '@/@types/api';
 import { FilterChips } from '@/components/shared/filter-chips';
 import { Panel } from '@/components/shared/panel';
@@ -39,7 +39,6 @@ export const QueuePanel = ({
   return (
     <Panel
       title='Waiting now'
-      icon={Hourglass}
       description='Longest hold first'
       className={className}
       scroll

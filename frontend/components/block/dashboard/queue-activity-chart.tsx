@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { ChartArea } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -93,7 +92,6 @@ export const QueueActivityChart = ({
   return (
     <Panel
       title='Queue activity'
-      icon={ChartArea}
       description='In progress and waiting over sim time'
       className={className}
       action={

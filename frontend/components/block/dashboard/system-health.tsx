@@ -1,18 +1,8 @@
 'use client';
 
-import {
-  Activity,
-  Archive,
-  CircleCheck,
-  Clock,
-  Copy,
-  FileWarning,
-  Layers,
-  ShieldAlert,
-  CircleHelp,
-} from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { RunSnapshot } from '@/@types/api';
-import { PopoverHeading, PopoverRow } from '@/components/shared/popover-row';
+import { PopoverHeading } from '@/components/shared/popover-row';
 import { Tone, TONES } from '@/components/shared/tones';
 import { TrendPill } from '@/components/shared/trend-pill';
 import {
@@ -24,7 +14,6 @@ import { cn } from '@/lib/utils';
 import { formatDuration } from '@/utils/helpers/format';
 
 interface Row {
-  icon: React.ComponentType<{ className?: string }>;
   label: string;
   value: string | number;
   /** Tone when the value needs a look; rows without one stay neutral. */
@@ -36,22 +25,23 @@ const Group = ({ title, rows }: { title: string; rows: Row[] }) => (
     <h3 className='text-label-foreground text-[11px] font-semibold tracking-wide uppercase'>
       {title}
     </h3>
+    {/* A coloured dot per row: the tone says whether the number needs a look. */}
     {rows.map((row) => (
-      <PopoverRow
-        key={row.label}
-        icon={row.icon}
-        tone={row.tone}
-        label={row.label}
-      >
+      <div key={row.label} className='flex items-center gap-2.5 text-sm'>
+        <span
+          className={cn('size-2 shrink-0 rounded-full', TONES[row.tone].mark)}
+          aria-hidden
+        />
+        <span className='text-subtle-foreground flex-1'>{row.label}</span>
         <span
           className={cn(
-            'text-sm font-semibold tabular-nums',
+            'font-semibold tabular-nums',
             row.tone !== 'neutral' && TONES[row.tone].text
           )}
         >
           {row.value}
         </span>
-      </PopoverRow>
+      </div>
     ))}
   </div>
 );
@@ -106,31 +96,26 @@ export const HealthButton = ({ delivery, pipeline }: HealthButtonProps) => {
           title='Webhooks'
           rows={[
             {
-              icon: CircleCheck,
               label: 'Accepted',
               value: delivery.accepted,
               tone: 'good',
             },
             {
-              icon: Copy,
               label: 'Duplicates ignored',
               value: delivery.duplicate,
               tone: 'progress',
             },
             {
-              icon: CircleHelp,
               label: 'Unknown types',
               value: delivery.ignored,
               tone: 'neutral',
             },
             {
-              icon: FileWarning,
               label: 'Malformed',
               value: delivery.rejectedInvalid,
               tone: flag(delivery.rejectedInvalid > 0),
             },
             {
-              icon: ShieldAlert,
               label: 'Bad signatures (1h)',
               value: delivery.rejectedSignatureLastHour,
               tone: flag(delivery.rejectedSignatureLastHour > 0, 'critical'),
@@ -141,7 +126,6 @@ export const HealthButton = ({ delivery, pipeline }: HealthButtonProps) => {
           title='Processing'
           rows={[
             {
-              icon: Layers,
               label: 'Backlog',
               value: pipeline.pending,
               tone: flag(pipeline.pending > 0, 'waiting'),
@@ -149,7 +133,6 @@ export const HealthButton = ({ delivery, pipeline }: HealthButtonProps) => {
             ...(pipeline.oldestPendingAgeMs !== null
               ? [
                   {
-                    icon: Clock,
                     label: 'Oldest pending',
                     value: formatDuration(pipeline.oldestPendingAgeMs),
                     tone: 'waiting' as Tone,
@@ -157,7 +140,6 @@ export const HealthButton = ({ delivery, pipeline }: HealthButtonProps) => {
                 ]
               : []),
             {
-              icon: Archive,
               label: 'Quarantined',
               value: pipeline.quarantined,
               tone: flag(pipeline.quarantined > 0, 'critical'),
