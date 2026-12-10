@@ -3,6 +3,8 @@ import { connectDb, sequelize } from '../shared/config/db';
 import { env } from '../shared/config/env';
 import { logger } from '../shared/config/logger';
 import { runMigrations } from '../shared/db/migrate';
+import { projectorSignal } from '../shared/services/projector-signal';
+import { createProjector } from '../workers/projector';
 
 const startServer = async () => {
   try {
@@ -17,9 +19,21 @@ const startServer = async () => {
       logger.info(`${env.projectName} server is running on port ${env.port}`);
     });
 
+    // In-process by default: Render's free tier has no background workers.
+    const projector = env.projectorEnabled
+      ? createProjector({
+          signal: projectorSignal,
+          pollMs: env.projectorPollMs,
+          idleAfterMs: env.projectorIdleAfterMs,
+        })
+      : null;
+    projector?.start();
+
     const shutdown = (signal: string) => {
       logger.info(`Received ${signal}, shutting down gracefully`);
       server.close(async () => {
+        // Finish the in-flight projection before closing the pool.
+        await projector?.stop();
         await sequelize.close();
         process.exit(0);
       });

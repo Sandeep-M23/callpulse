@@ -8,3 +8,5 @@ process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = TEST_DATABASE_URL;
 process.env.WEBHOOK_SECRET = 'test-secret';
 process.env.MIGRATE_ON_START = 'false';
+// Tests start their own projector when they need one.
+process.env.PROJECTOR_ENABLED = 'false';

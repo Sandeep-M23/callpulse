@@ -13,6 +13,6 @@
     "sourceMap": true,
     "isolatedModules": true
   },
-  "include": ["apis", "shared", "scripts", "tests"],
+  "include": ["apis", "shared", "workers", "scripts", "tests"],
   "exclude": ["node_modules", "dist"]
 }

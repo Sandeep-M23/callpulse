@@ -17,6 +17,9 @@ export const env = {
   // Kept below the vendor's 3 s timeout so we answer 503 before it gives up.
   dbTimeoutMs: Number(process.env.DB_TIMEOUT_MS) || 2000,
   migrateOnStart: process.env.MIGRATE_ON_START === 'true',
+  projectorEnabled: process.env.PROJECTOR_ENABLED !== 'false',
+  projectorPollMs: Number(process.env.PROJECTOR_POLL_MS) || 5000,
+  projectorIdleAfterMs: Number(process.env.PROJECTOR_IDLE_AFTER_MS) || 600_000,
   webhookSecret: required('WEBHOOK_SECRET'),
   corsOrigins: (process.env.CORS_ORIGINS || '')
     .split(',')

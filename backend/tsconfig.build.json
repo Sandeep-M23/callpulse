@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["apis", "shared", "scripts"]
+  "include": ["apis", "shared", "workers", "scripts"]
 }
