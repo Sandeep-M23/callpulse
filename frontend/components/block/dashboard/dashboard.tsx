@@ -79,85 +79,87 @@ export const Dashboard = () => {
       <Sidebar
         runs={runs}
         runQuery={runQuery}
+        onRunQueryChange={setRunQuery}
         selectedRunId={selectedRunId}
         onSelectRun={selectRun}
-        followLatest={followLatest}
-        onFollowLatestChange={setFollowLatest}
-        slaTarget={slaTarget}
-        onSlaTargetChange={setSlaTarget}
         connection={connection}
         lastUpdateAt={lastUpdateAt}
-        hasSnapshot={Boolean(snapshot)}
       />
 
-      <div className='flex min-w-0 flex-1 flex-col gap-6 xl:flex-row'>
-        <main className='flex min-w-0 flex-1 flex-col gap-6'>
-          <TopBar
-            runs={runs}
-            runQuery={runQuery}
-            onRunQueryChange={setRunQuery}
-            selectedRunId={selectedRunId}
-            onSelectRun={selectRun}
-            followLatest={followLatest}
-            onFollowLatestChange={setFollowLatest}
-            connection={connection}
-            lastUpdateAt={lastUpdateAt}
-            clockMs={snapshot?.clockMs ?? null}
-          />
+      <div className='flex min-w-0 flex-1 flex-col gap-6 lg:-mt-5'>
+        <TopBar
+          runs={runs}
+          selectedRunId={selectedRunId}
+          onSelectRun={selectRun}
+          followLatest={followLatest}
+          onFollowLatestChange={setFollowLatest}
+          slaTarget={slaTarget}
+          onSlaTargetChange={setSlaTarget}
+          connection={connection}
+          lastUpdateAt={lastUpdateAt}
+          clockMs={snapshot?.clockMs ?? null}
+          hasSnapshot={Boolean(snapshot)}
+        />
 
-          {runsError && !snapshot && (
-            <p className='bg-status-critical/10 text-status-critical-text rounded-xl px-5 py-4 text-sm'>
-              Cannot reach the API. Retrying in the background.
-            </p>
-          )}
-          {noRuns && <EmptyState />}
-          {selectedRunId && isLoading && <DashboardSkeleton />}
-          {error && !snapshot && (
-            <p className='text-muted-foreground text-sm'>
-              Could not load this run. Retrying.
-            </p>
-          )}
+        <div className='flex min-w-0 flex-col gap-6 xl:flex-row xl:items-start'>
+          <main className='flex min-w-0 flex-1 flex-col gap-6'>
+            {runsError && !snapshot && (
+              <p className='bg-status-critical/10 text-status-critical-text rounded-xl px-5 py-4 text-sm'>
+                Cannot reach the API. Retrying in the background.
+              </p>
+            )}
+            {noRuns && <EmptyState />}
+            {selectedRunId && isLoading && <DashboardSkeleton />}
+            {error && !snapshot && (
+              <p className='text-muted-foreground text-sm'>
+                Could not load this run. Retrying.
+              </p>
+            )}
 
-          {snapshot && stats && (
-            <>
-              <HeroCard
-                snapshot={snapshot}
-                slaTarget={slaTarget}
-                slaState={slaState}
-              />
-              <StatCards stats={stats} />
-              <QueueActivityChart snapshot={snapshot} />
-              <div className='grid gap-6 2xl:grid-cols-5'>
-                <div className='min-w-0 2xl:col-span-2 [&>section]:h-full'>
-                  <QueuePanel
-                    runId={snapshot.runId}
-                    calls={snapshot.waiting}
-                    clockMs={snapshot.clockMs}
-                  />
+            {snapshot && stats && (
+              <>
+                <HeroCard
+                  snapshot={snapshot}
+                  slaTarget={slaTarget}
+                  slaState={slaState}
+                />
+                <StatCards stats={stats} />
+                <QueueActivityChart snapshot={snapshot} />
+                <div className='grid gap-6 2xl:grid-cols-5'>
+                  <div className='min-w-0 2xl:col-span-2 [&>section]:h-full'>
+                    <QueuePanel
+                      runId={snapshot.runId}
+                      calls={snapshot.waiting}
+                      clockMs={snapshot.clockMs}
+                    />
+                  </div>
+                  <div className='min-w-0 2xl:col-span-3 [&>section]:h-full'>
+                    <RecentCalls
+                      runId={snapshot.runId}
+                      calls={snapshot.recent}
+                    />
+                  </div>
                 </div>
-                <div className='min-w-0 2xl:col-span-3 [&>section]:h-full'>
-                  <RecentCalls runId={snapshot.runId} calls={snapshot.recent} />
-                </div>
+                <SystemHealth
+                  delivery={snapshot.delivery}
+                  pipeline={snapshot.pipeline}
+                />
+              </>
+            )}
+          </main>
+
+          {snapshot && (
+            <div className='xl:w-[300px] xl:shrink-0'>
+              <div className='xl:sticky xl:top-28'>
+                <AgentsColumn
+                  runId={snapshot.runId}
+                  agents={snapshot.agents}
+                  clockMs={snapshot.clockMs}
+                />
               </div>
-              <SystemHealth
-                delivery={snapshot.delivery}
-                pipeline={snapshot.pipeline}
-              />
-            </>
-          )}
-        </main>
-
-        {snapshot && (
-          <div className='xl:w-[300px] xl:shrink-0'>
-            <div className='xl:sticky xl:top-5'>
-              <AgentsColumn
-                runId={snapshot.runId}
-                agents={snapshot.agents}
-                clockMs={snapshot.clockMs}
-              />
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

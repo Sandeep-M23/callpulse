@@ -25,7 +25,7 @@ export const Panel = ({
     id={id}
     aria-label={title}
     className={cn(
-      'bg-card text-card-foreground shadow-card flex min-w-0 scroll-mt-6 flex-col gap-5 rounded-[20px] p-5 sm:p-6',
+      'bg-card text-card-foreground shadow-card flex min-w-0 scroll-mt-28 flex-col gap-5 rounded-[20px] p-5 sm:p-6',
       className
     )}
   >

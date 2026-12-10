@@ -94,7 +94,7 @@ export const AgentsColumn = ({ runId, agents, clockMs }: AgentsColumnProps) => {
     <section
       id='agents'
       aria-label='Agents'
-      className='bg-card shadow-card flex min-w-0 scroll-mt-6 flex-col gap-6 rounded-[20px] px-6 py-8'
+      className='bg-card shadow-card flex min-w-0 scroll-mt-28 flex-col gap-6 rounded-[20px] px-6 py-8'
     >
       <h2 className='text-base font-medium'>Agents</h2>
 

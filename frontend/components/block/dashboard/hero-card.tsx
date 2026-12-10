@@ -58,7 +58,7 @@ export const HeroCard = ({ snapshot, slaTarget, slaState }: HeroCardProps) => {
     <section
       id='overview'
       aria-label='Service level'
-      className='bg-primary text-primary-foreground relative scroll-mt-6 overflow-hidden rounded-[20px] px-6 py-5'
+      className='bg-primary text-primary-foreground relative scroll-mt-28 overflow-hidden rounded-[20px] px-6 py-5'
     >
       <Sparkle className='absolute top-10 right-20 size-20 text-white/15' />
       <Sparkle className='absolute -top-14 right-6 size-16 text-white/10' />
