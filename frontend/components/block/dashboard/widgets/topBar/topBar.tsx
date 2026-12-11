@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { AssistantButton } from '../assistant/assistantButton';
 import { SettingsButton } from './settingsButton';
 import { HealthButton } from './systemHealth';
 
@@ -77,6 +78,7 @@ export const TopBar = ({
         {health && (
           <HealthButton delivery={health.delivery} pipeline={health.pipeline} />
         )}
+        <AssistantButton runId={selectedRunId} />
         <SettingsButton {...settings} />
       </div>
     </div>

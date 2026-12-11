@@ -1,4 +1,5 @@
 import { ComponentType, ReactNode } from 'react';
+import { AssistantAnswer } from '@/@types/api/assistant.types';
 import {
   AgentStatus,
   AgentView,
@@ -158,4 +159,24 @@ export interface QueueRowProps {
   runId: string;
   clockMs: number | null;
   agentNames: Map<string, string | null>;
+}
+
+export interface AssistantMessage {
+  id: number;
+  question: string;
+  answer?: AssistantAnswer;
+  error?: string;
+}
+
+export interface AssistantPanelProps {
+  runId: string;
+}
+
+export interface AssistantButtonProps {
+  runId: string | null;
+}
+
+export interface AnswerBlock {
+  kind: 'paragraph' | 'list';
+  lines: string[];
 }

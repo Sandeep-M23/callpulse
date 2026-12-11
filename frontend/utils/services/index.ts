@@ -25,3 +25,18 @@ export const getData = async <T = any>(
     byPassError
   );
 };
+
+// POST request through asyncHandler; returns the response body.
+export const postData = async <T = any>(
+  endpoint: string,
+  body: unknown,
+  config: AxiosRequestConfig = {},
+  showToast?: boolean,
+  byPassError?: boolean
+): Promise<T | undefined> => {
+  return await asyncHandler(
+    async () => (await client.post<T>(endpoint, body, config)).data,
+    showToast,
+    byPassError
+  );
+};

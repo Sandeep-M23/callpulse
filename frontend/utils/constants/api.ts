@@ -15,6 +15,8 @@ export const API = {
     `/api/runs/${encodeURIComponent(runId)}/snapshot`,
   RUN_STREAM: (runId: string) =>
     `/api/runs/${encodeURIComponent(runId)}/stream`,
+  RUN_ASSISTANT: (runId: string) =>
+    `/api/runs/${encodeURIComponent(runId)}/assistant`,
 } as const;
 
 // React Query cache keys.
