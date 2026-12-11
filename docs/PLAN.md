@@ -55,7 +55,7 @@ callpulse/
 │   │   │                       runs/snapshot-service, live/run-hub (SSE)
 │   │   ├── middlewares/        webhook-body, webhook-account, webhook-signature,
 │   │   │                       request-id, error-handler
-│   │   ├── validators/         result-validator.ts (express-validator, for query params)
+│   │   ├── validators/         resultValidator.ts (express-validator, for query params)
 │   │   └── utils/              asyncHandler, httpResponse, constants
 │   ├── migrations/             001_initial_schema.sql, … (numbered, forward-only)
 │   ├── shared/
