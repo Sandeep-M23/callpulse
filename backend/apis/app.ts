@@ -5,6 +5,7 @@ import morgan from 'morgan';
 
 import { env } from '../shared/config/env';
 import { logger } from '../shared/config/logger';
+import { corsOriginOption } from '../shared/utils/helpers/cors';
 import { sequelize } from '../shared/models';
 import { errorHandler } from './middlewares/errorHandler';
 import { notFound } from './middlewares/notFound';
@@ -32,7 +33,7 @@ export const createApp = () => {
 
   // Security headers, CORS (configured origins, or any origin when none are set), and a per-request id
   app.use(helmet());
-  app.use(cors({ origin: env.corsOrigins.length ? env.corsOrigins : true }));
+  app.use(cors({ origin: corsOriginOption(env.corsOrigins) }));
   app.use(requestId);
 
   // Liveness: the process is up, no dependencies checked
