@@ -4,18 +4,21 @@ import * as React from 'react';
 import { cn } from 'cn';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 
+// Popover root.
 function Popover({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   return <PopoverPrimitive.Root data-slot='popover' {...props} />;
 }
 
+// Element that opens the popover.
 function PopoverTrigger({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
   return <PopoverPrimitive.Trigger data-slot='popover-trigger' {...props} />;
 }
 
+// Floating popover panel.
 function PopoverContent({
   className,
   align = 'center',
@@ -38,12 +41,14 @@ function PopoverContent({
   );
 }
 
+// Optional element the popover positions against.
 function PopoverAnchor({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
   return <PopoverPrimitive.Anchor data-slot='popover-anchor' {...props} />;
 }
 
+// Popover header area.
 function PopoverHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
@@ -54,6 +59,7 @@ function PopoverHeader({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+// Popover title.
 function PopoverTitle({ className, ...props }: React.ComponentProps<'h2'>) {
   return (
     <div
@@ -64,6 +70,7 @@ function PopoverTitle({ className, ...props }: React.ComponentProps<'h2'>) {
   );
 }
 
+// Popover description text.
 function PopoverDescription({
   className,
   ...props

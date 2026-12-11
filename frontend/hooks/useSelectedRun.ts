@@ -1,51 +1,33 @@
-import { useCallback, useEffect } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { followLatestAtom, selectedRunAtom } from '@/store/atoms/dashboard';
+import { useLiveRuns } from '@/hooks/useLiveRuns';
 import { useAtom } from 'jotai';
-import { followLatestAtom } from '@/store/atoms/dashboard';
-import { useRuns } from './useRuns';
+import { useCallback } from 'react';
 
-/**
- * Which run the dashboard shows. "Follow latest" tracks the most recently
- * active run (so a simulator pack moves from check to check on its own);
- * picking a run turns it off. The choice is mirrored to ?run= for sharing.
- */
+// Which run is shown: the latest while following, otherwise the one picked by hand (remembered in localStorage).
 export const useSelectedRun = () => {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const runParam = searchParams.get('run');
   const [followLatest, setFollowLatest] = useAtom(followLatestAtom);
-  const runsQuery = useRuns();
-  const latest = runsQuery.data?.[0]?.runId ?? null;
+  const [pickedRunId, setPickedRunId] = useAtom(selectedRunAtom);
 
-  const selectedRunId = followLatest
-    ? (latest ?? runParam)
-    : (runParam ?? latest);
+  const runsQuery = useLiveRuns();
+  const runs = runsQuery.data ?? [];
+  const latest = runs[0]?.runId ?? null;
 
-  const replaceRun = useCallback(
-    (runId: string) => {
-      const params = new URLSearchParams(searchParams.toString());
-      params.set('run', runId);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    },
-    [pathname, router, searchParams]
-  );
+  // A picked run that no longer exists (database cleared) falls back to the latest
+  const pickedExists = runs.some((run) => run.runId === pickedRunId);
+  const selectedRunId = !followLatest && pickedExists ? pickedRunId : latest;
 
-  // Keep the URL in step with what is shown.
-  useEffect(() => {
-    if (selectedRunId && selectedRunId !== runParam) replaceRun(selectedRunId);
-  }, [selectedRunId, runParam, replaceRun]);
-
+  // Picking a run swaps state, not the URL, so reset the page scroll by hand
   const selectRun = useCallback(
     (runId: string) => {
       setFollowLatest(false);
-      replaceRun(runId);
+      setPickedRunId(runId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [replaceRun, setFollowLatest]
+    [setFollowLatest, setPickedRunId]
   );
 
   return {
-    runs: runsQuery.data ?? [],
+    runs,
     runsLoading: runsQuery.isPending,
     runsError: runsQuery.error,
     selectedRunId,

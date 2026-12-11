@@ -1,5 +1,6 @@
 import { cn } from 'cn';
 
+// Pulsing placeholder block.
 function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div

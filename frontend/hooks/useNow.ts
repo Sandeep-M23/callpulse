@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 
-/**
- * Wall-clock time, refreshed every interval. Null until mounted, so nothing
- * time-dependent renders during prerendering.
- */
+// Current time, updated every intervalMs; null until mounted.
 export const useNow = (intervalMs = 1_000): number | null => {
   const [now, setNow] = useState<number | null>(null);
+
   useEffect(() => {
     const tick = () => setNow(Date.now());
     const first = setTimeout(tick, 0);
@@ -15,5 +13,6 @@ export const useNow = (intervalMs = 1_000): number | null => {
       clearInterval(timer);
     };
   }, [intervalMs]);
+
   return now;
 };

@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 
+// React Query client shared by the app.
 export const TanstackProvider = ({ children }: TChildren) => {
   const [queryClient] = useState(
     () =>

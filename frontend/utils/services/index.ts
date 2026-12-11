@@ -2,6 +2,7 @@ import axios, { AxiosRequestConfig } from 'axios';
 import { API_BASE_URL } from '../constants/api';
 import { asyncHandler } from './asyncHandler';
 
+// Axios client for the backend API.
 const client = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -11,7 +12,7 @@ const client = axios.create({
   timeout: 15000,
 });
 
-// GET request; byPassError rethrows so callers like TanStack Query see failures
+// GET request through asyncHandler; returns the response body.
 export const getData = async <T = any>(
   endpoint: string,
   config: AxiosRequestConfig = {},

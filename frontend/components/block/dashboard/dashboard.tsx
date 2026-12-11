@@ -1,35 +1,32 @@
 'use client';
 
-import { Skeleton } from '@/components/ui/skeleton';
+import { SlaState } from '@/@types/components/block/dashboard.types';
 import { useLiveRun } from '@/hooks/useLiveRun';
 import { useSelectedRun } from '@/hooks/useSelectedRun';
 import { slaThresholdAtom } from '@/store/atoms/dashboard';
+import { API_BASE_URL, SIMULATOR_COMMAND } from '@/utils/constants/api';
 import { formatPercent } from '@/utils/helpers/format';
+import { slaStateOf } from '@/utils/helpers/sla';
+import { cn } from 'cn';
 import { useAtom } from 'jotai';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { AgentsPanel } from './agents-panel';
-import { EmptyState } from './empty-state';
-import { ServiceLevelBar, StatCards } from './kpi-row';
-import { QueueActivityChart } from './queue-activity-chart';
-import { QueuePanel } from './queue-panel';
-import { RecentCalls } from './recent-calls';
-import { Sidebar } from './sidebar';
-import { slaStateOf } from './sla';
-import { TopBar } from './top-bar';
+import { AgentsPanel } from './widgets/agents/agentsPanel';
+import { DashboardSkeleton } from './widgets/states/dashboardSkeleton';
+import { StateCard } from './widgets/states/stateCard';
+import { QueueActivityChart } from './widgets/activityChart/queueActivityChart';
+import { QueuePanel } from './widgets/queue/queuePanel';
+import { RecentCalls } from './widgets/recentCalls/recentCalls';
+import { ServiceLevelBar } from './widgets/metrics/serviceLevelBar';
+import { Sidebar } from './widgets/sidebar/sidebar';
+import { StatCards } from './widgets/metrics/statCards';
+import { TopBar } from './widgets/topBar/topBar';
 
-export const DashboardSkeleton = () => (
-  <div className='flex flex-col gap-6' aria-busy aria-label='Loading run'>
-    <div className='grid grid-cols-2 gap-4 xl:grid-cols-4'>
-      {Array.from({ length: 4 }, (_, i) => (
-        <Skeleton key={i} className='h-[76px] rounded-[16px]' />
-      ))}
-    </div>
-    <Skeleton className='h-[440px] rounded-[20px]' />
-  </div>
-);
-
+// Whole dashboard: run sidebar, top bar, metrics and live panels for the selected run.
 export const Dashboard = () => {
+  const [runQuery, setRunQuery] = useState('');
+  const [slaTarget, setSlaTarget] = useAtom(slaThresholdAtom);
+
   const {
     runs,
     runsLoading,
@@ -40,35 +37,33 @@ export const Dashboard = () => {
     setFollowLatest,
   } = useSelectedRun();
 
-  const { snapshot, isLoading, error, connection, lastUpdateAt } =
+  const { snapshot, isLoading, isSwitching, error, connection, lastUpdateAt } =
     useLiveRun(selectedRunId);
 
-  const [slaTarget, setSlaTarget] = useAtom(slaThresholdAtom);
-  const [runQuery, setRunQuery] = useState('');
+  const lastSla = useRef<{ runId: string; state: SlaState } | null>(null);
+
   const slaState = slaStateOf(snapshot?.stats, slaTarget);
 
-  // Toast once when a run drops below target, not on every update.
-  const breachedRun = useRef<string | null>(null);
   useEffect(() => {
     if (!snapshot) return;
-    if (slaState === 'below_target' && breachedRun.current !== snapshot.runId) {
-      breachedRun.current = snapshot.runId;
+    const previous = lastSla.current;
+    lastSla.current = { runId: snapshot.runId, state: slaState };
+
+    if (previous?.runId !== snapshot.runId) {
+      toast.dismiss();
+      return;
+    }
+    if (previous.state !== 'below_target' && slaState === 'below_target') {
       toast.warning('Service level below target', {
-        description: `${formatPercent(snapshot.stats.sla_percent)} answered within 20s (target ${slaTarget}%).`,
+        description: `Only ${formatPercent(snapshot.stats.sla_percent)} of handled calls were answered within 20 seconds. The target is ${slaTarget}%.`,
       });
-    } else if (
-      slaState !== 'below_target' &&
-      breachedRun.current === snapshot.runId
-    ) {
-      breachedRun.current = null;
     }
   }, [slaState, snapshot, slaTarget]);
 
   const noRuns = !runsLoading && !runsError && runs.length === 0;
 
   return (
-    // Long lists scroll inside fixed-height cards so rows stay aligned.
-    <div className='mx-auto flex w-full max-w-[1600px] items-start gap-6 p-4 sm:p-6'>
+    <div className='mx-auto flex min-h-screen w-full max-w-[1600px] items-start gap-6 p-4 sm:p-6'>
       <Sidebar
         runs={runs}
         runQuery={runQuery}
@@ -77,7 +72,7 @@ export const Dashboard = () => {
         onSelectRun={selectRun}
       />
 
-      <div className='flex min-w-0 flex-1 flex-col gap-6'>
+      <div className='flex min-w-0 flex-1 flex-col gap-6 self-stretch'>
         <TopBar
           runs={runs}
           selectedRunId={selectedRunId}
@@ -89,44 +84,56 @@ export const Dashboard = () => {
           connection={connection}
           lastUpdateAt={lastUpdateAt}
           clockMs={snapshot?.clockMs ?? null}
+          startMs={snapshot?.timeline[0]?.atMs ?? null}
           health={snapshot ?? null}
         />
 
         {runsError && !snapshot && (
-          <p className='bg-status-critical/10 text-status-critical-text rounded-xl px-5 py-4 text-sm'>
-            Cannot reach the API. Retrying in the background.
-          </p>
+          <StateCard
+            variant='error'
+            title='Cannot reach the server'
+            description='The dashboard could not load runs from the API. It keeps trying in the background and picks up as soon as the server answers.'
+            footer={`Retrying ${API_BASE_URL}`}
+          />
         )}
-        {noRuns && <EmptyState />}
+
+        {noRuns && (
+          <StateCard
+            variant='empty'
+            title='Waiting for the first run'
+            description='No call events have arrived yet. Start the simulator; this page picks the run up as soon as the first event lands.'
+            footer={SIMULATOR_COMMAND}
+          />
+        )}
+
         {selectedRunId && isLoading && <DashboardSkeleton />}
+
         {error && !snapshot && (
-          <p className='text-muted-foreground text-sm'>
-            Could not load this run. Retrying.
-          </p>
+          <StateCard
+            variant='error'
+            title='Could not load this run'
+            description='The snapshot for this run failed to load. It keeps trying automatically and fills in as soon as it arrives.'
+            footer={`Retrying run ${selectedRunId}`}
+          />
         )}
 
         {snapshot && (
-          <main className='flex flex-col gap-6'>
+          <main
+            aria-busy={isSwitching}
+            className={cn(
+              'flex flex-col gap-6 transition-opacity duration-200',
+              isSwitching && 'pointer-events-none opacity-60'
+            )}
+          >
             <ServiceLevelBar
+              key={`sla-${snapshot.runId}`}
               snapshot={snapshot}
               slaTarget={slaTarget}
               slaState={slaState}
             />
-            <StatCards snapshot={snapshot} />
+            <StatCards key={`stats-${snapshot.runId}`} snapshot={snapshot} />
 
-            {/* xl+: two-thirds / one-third rows with matched heights; lists scroll inside. */}
             <div className='grid gap-6 xl:grid-cols-3'>
-              <QueueActivityChart
-                snapshot={snapshot}
-                className='h-[400px] xl:col-span-2 xl:h-[440px]'
-              />
-              <QueuePanel
-                runId={snapshot.runId}
-                calls={snapshot.waiting}
-                agents={snapshot.agents}
-                clockMs={snapshot.clockMs}
-                className='max-h-[440px] xl:h-[440px]'
-              />
               <RecentCalls
                 runId={snapshot.runId}
                 calls={snapshot.recent}
@@ -138,6 +145,17 @@ export const Dashboard = () => {
                 agents={snapshot.agents}
                 clockMs={snapshot.clockMs}
                 className='max-h-[480px] xl:h-[480px]'
+              />
+              <QueueActivityChart
+                snapshot={snapshot}
+                className='h-[400px] xl:col-span-2 xl:h-[440px]'
+              />
+              <QueuePanel
+                runId={snapshot.runId}
+                calls={snapshot.waiting}
+                agents={snapshot.agents}
+                clockMs={snapshot.clockMs}
+                className='max-h-[440px] xl:h-[440px]'
               />
             </div>
           </main>

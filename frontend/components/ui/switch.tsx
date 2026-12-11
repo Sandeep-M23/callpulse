@@ -4,6 +4,7 @@ import * as React from 'react';
 import { cn } from 'cn';
 import { Switch as SwitchPrimitive } from 'radix-ui';
 
+// On/off toggle.
 function Switch({
   className,
   size = 'default',

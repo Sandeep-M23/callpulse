@@ -5,24 +5,28 @@ import { cn } from 'cn';
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
 
+// Select root.
 function Select({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   return <SelectPrimitive.Root data-slot='select' {...props} />;
 }
 
+// Group of select options.
 function SelectGroup({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Group>) {
   return <SelectPrimitive.Group data-slot='select-group' {...props} />;
 }
 
+// Selected value shown in the trigger.
 function SelectValue({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Value>) {
   return <SelectPrimitive.Value data-slot='select-value' {...props} />;
 }
 
+// Button that opens the select menu.
 function SelectTrigger({
   className,
   size = 'default',
@@ -49,6 +53,7 @@ function SelectTrigger({
   );
 }
 
+// Select dropdown menu.
 function SelectContent({
   className,
   children,
@@ -86,6 +91,7 @@ function SelectContent({
   );
 }
 
+// Label for a group of options.
 function SelectLabel({
   className,
   ...props
@@ -99,6 +105,7 @@ function SelectLabel({
   );
 }
 
+// One select option with a check mark when chosen.
 function SelectItem({
   className,
   children,
@@ -126,6 +133,7 @@ function SelectItem({
   );
 }
 
+// Divider between select options.
 function SelectSeparator({
   className,
   ...props
@@ -139,6 +147,7 @@ function SelectSeparator({
   );
 }
 
+// Scroll up arrow in a long select menu.
 function SelectScrollUpButton({
   className,
   ...props
@@ -157,6 +166,7 @@ function SelectScrollUpButton({
   );
 }
 
+// Scroll down arrow in a long select menu.
 function SelectScrollDownButton({
   className,
   ...props

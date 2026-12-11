@@ -4,6 +4,7 @@ import * as React from 'react';
 import { cn } from 'cn';
 import { Label as LabelPrimitive } from 'radix-ui';
 
+// Form label.
 function Label({
   className,
   ...props

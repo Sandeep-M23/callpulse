@@ -1,5 +1,6 @@
 import { toast } from 'sonner';
 
+// Runs a request, toasting or rethrowing errors as asked.
 export const asyncHandler = async <T>(
   fn: () => Promise<T>,
   showToast: boolean = true,
@@ -11,7 +12,7 @@ export const asyncHandler = async <T>(
     if (byPassError) {
       throw error;
     }
-    // Ignore requests aborted by a newer one or an unmount
+
     if (error?.name === 'CanceledError') {
       return;
     }
