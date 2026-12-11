@@ -2,7 +2,7 @@
 
 ## Tools used
 
-- **Claude Code** (CLI, in a terminal) was the only AI tool used. It did most of the typing: scaffolding from my existing starter projects, the backend and frontend implementation, tests, CI, Docker and deployment configuration, debugging, and drafting the docs. It also used a Figma connection (MCP) for the first dashboard redesign. Every session is exported in [transcripts/](transcripts/).
+- **Claude Code** (CLI, in a terminal) was the only AI tool used. It did most of the typing: scaffolding from my existing starter projects, the backend and frontend implementation, tests, CI, Docker and deployment configuration, debugging, and drafting the docs. It also used a Figma connection (MCP) for the first dashboard redesign. The [transcripts/](transcripts/) folder contains the development phase (planning, implementation, tests, CI and docs); the later deployment setup is not included.
 - **Google Gemini** (`gemini-3.5-flash-lite`, free tier) is part of the product, not a development tool: it powers the dashboard's run assistant.
 - No other AI tools (no ChatGPT, Copilot or IDE assistants) were used for any part of this.
 

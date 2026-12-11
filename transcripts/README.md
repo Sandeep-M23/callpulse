@@ -1,8 +1,10 @@
 # AI session transcripts
 
-Unedited exports of every AI session used for this assignment, one file per session, in the order they started. Both sides of each conversation are included, along with the tool calls the assistant made and their results. Only secrets (the Gemini API key) are redacted.
+These transcripts cover the **development phase** of the assignment: planning, implementation, tests, CI, Docker and the written docs (10 to 11 December 2026). They are unedited exports, one file per session, in the order the sessions started. Both sides of each conversation are included, along with the tool calls the assistant made and their results. Only secrets (the Gemini API key) are redacted.
 
-Claude Code does not export Markdown itself, so these were converted from its own session logs (JSONL) with a script that changes nothing except redaction. If the same work also used other tools, their transcripts would sit alongside these.
+The later deployment and verification work (Neon, Render and Vercel setup, the CORS fix and the final checks) was done in the same Claude Code session but is not part of this export.
+
+Claude Code does not export Markdown itself, so these were converted from its own session logs (JSONL) with a script that changes nothing except redaction. No other AI tool was used.
 
 | File | Source session log | Started (UTC) |
 | --- | --- | --- |
