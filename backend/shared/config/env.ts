@@ -18,6 +18,8 @@ export const env = {
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean),
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   debugMode: process.env.DEBUG_MODE === 'true',
   trustProxy: process.env.TRUST_PROXY === 'true',
 };

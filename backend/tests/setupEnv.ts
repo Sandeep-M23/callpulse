@@ -10,3 +10,5 @@ process.env.WEBHOOK_SECRET = 'test-secret';
 process.env.MIGRATE_ON_START = 'false';
 // Tests start their own projector when they need one
 process.env.PROJECTOR_ENABLED = 'false';
+// Tests never call the real AI provider
+process.env.GEMINI_API_KEY = '';
