@@ -1,0 +1,94 @@
+# Checks every push and pull request: backend quality gates and tests, the simulator's full pack against a built server, and the frontend build.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    # Same Postgres version and port as docker-compose.yml
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: callpulse
+          POSTGRES_PASSWORD: callpulse
+          POSTGRES_DB: callpulse
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U callpulse"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      TEST_DATABASE_URL: postgres://callpulse:callpulse@localhost:54329/callpulse_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npx prettier --check .
+      - run: npm test
+      - run: npm run build
+
+      # Start the built server the way production does, then run every simulator check against it
+      - name: Simulator, all checks
+        env:
+          NODE_ENV: production
+          PORT: 5000
+          DATABASE_URL: postgres://callpulse:callpulse@localhost:54329/callpulse
+          WEBHOOK_SECRET: ci-secret
+          MIGRATE_ON_START: 'true'
+        run: |
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:5000/health && break; sleep 1; done
+          node ../simulator/sim.mjs --url http://localhost:5000/webhooks/calls --secret ci-secret --pack all > report.json
+
+      - name: Server log on failure
+        if: failure()
+        run: cat server.log || true
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npx prettier --check .
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:5000
