@@ -25,7 +25,7 @@ services:
       # Shared HMAC secret for the webhook; must match the simulator's --secret
       - key: WEBHOOK_SECRET
         sync: false
-      # The dashboard's origin, set once the frontend has a URL
+      # The dashboard's origin(s), comma separated; "*" matches one hostname label, so one pattern covers every Vercel deployment URL
       - key: CORS_ORIGINS
         sync: false
       # Optional: leave empty to switch the AI assistant off

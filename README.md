@@ -65,20 +65,20 @@ Docker Compose sets everything the stack needs. Each app also has a `.env.exampl
 
 **The webhook secret is `WEBHOOK_SECRET`.** It is the HMAC-SHA256 key for the `X-Signature` header and must match the simulator's `--secret`. Compose defaults it to `change-me-local-secret`; override it with `WEBHOOK_SECRET=... docker compose up --build --wait`.
 
-| Variable                                        | App      | Default                  | Purpose                                                 |
-| ----------------------------------------------- | -------- | ------------------------ | ------------------------------------------------------- |
-| `WEBHOOK_SECRET`                                | backend  | `change-me-local-secret` | shared secret for webhook signatures                    |
-| `DATABASE_URL`                                  | backend  | Compose's Postgres       | Postgres connection string                              |
-| `DB_SSL`                                        | backend  | `false`                  | `true` for hosted Postgres                              |
-| `DB_TIMEOUT_MS`                                 | backend  | `2000`                   | pool and statement timeout, kept under the vendor's 3 s |
-| `MIGRATE_ON_START`                              | backend  | `true`                   | apply `backend/migrations` at boot                      |
-| `PROJECTOR_ENABLED`                             | backend  | `true`                   | run the event projector inside the API process          |
-| `PROJECTOR_POLL_MS` / `PROJECTOR_IDLE_AFTER_MS` | backend  | `5000` / `600000`        | safety poll while traffic is recent                     |
-| `CORS_ORIGINS`                                  | backend  | empty (any origin)       | dashboard origin(s) allowed in production               |
-| `GEMINI_API_KEY`                                | backend  | empty (assistant off)    | optional: enables the AI run assistant                  |
-| `GEMINI_MODEL`                                  | backend  | `gemini-3.5-flash-lite`  | Gemini model for the assistant                          |
-| `NEXT_PUBLIC_API_BASE_URL`                      | frontend | `http://localhost:5000`  | where the dashboard calls the API (build time)          |
-| `NEXT_PUBLIC_ACCOUNT_ID`                        | frontend | `default`                | which account's runs the dashboard shows                |
+| Variable                                        | App      | Default                  | Purpose                                                                                                               |
+| ----------------------------------------------- | -------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `WEBHOOK_SECRET`                                | backend  | `change-me-local-secret` | shared secret for webhook signatures                                                                                  |
+| `DATABASE_URL`                                  | backend  | Compose's Postgres       | Postgres connection string                                                                                            |
+| `DB_SSL`                                        | backend  | `false`                  | `true` for hosted Postgres                                                                                            |
+| `DB_TIMEOUT_MS`                                 | backend  | `2000`                   | pool and statement timeout, kept under the vendor's 3 s                                                               |
+| `MIGRATE_ON_START`                              | backend  | `true`                   | apply `backend/migrations` at boot                                                                                    |
+| `PROJECTOR_ENABLED`                             | backend  | `true`                   | run the event projector inside the API process                                                                        |
+| `PROJECTOR_POLL_MS` / `PROJECTOR_IDLE_AFTER_MS` | backend  | `5000` / `600000`        | safety poll while traffic is recent                                                                                   |
+| `CORS_ORIGINS`                                  | backend  | empty (any origin)       | dashboard origin(s) allowed in production; `*` matches one hostname label, e.g. `https://callpulse-*-team.vercel.app` |
+| `GEMINI_API_KEY`                                | backend  | empty (assistant off)    | optional: enables the AI run assistant                                                                                |
+| `GEMINI_MODEL`                                  | backend  | `gemini-3.5-flash-lite`  | Gemini model for the assistant                                                                                        |
+| `NEXT_PUBLIC_API_BASE_URL`                      | frontend | `http://localhost:5000`  | where the dashboard calls the API (build time)                                                                        |
+| `NEXT_PUBLIC_ACCOUNT_ID`                        | frontend | `default`                | which account's runs the dashboard shows                                                                              |
 
 ### Optional: the AI run assistant
 
