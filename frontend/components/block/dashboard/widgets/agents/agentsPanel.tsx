@@ -70,22 +70,24 @@ export const AgentsPanel = ({
         />
       }
     >
-      <div className='flex items-center gap-4'>
+      <div className='flex items-center gap-5'>
         <div
           className='relative shrink-0'
           style={{ width: RING_SIZE, height: RING_SIZE }}
         >
           <StatusRings counts={counts} total={reporting} />
+          <div className='absolute inset-0 grid place-items-center text-center'>
+            <div>
+              <div className='text-lg leading-none font-semibold tabular-nums'>
+                {reporting}
+              </div>
+              <div className='text-muted-foreground mt-0.5 text-[10px] leading-none'>
+                agents
+              </div>
+            </div>
+          </div>
         </div>
-        <ul className='flex-1 space-y-1.5' aria-label='Agents by status'>
-          <li className='flex items-baseline justify-between gap-2 border-b px-1 pb-1.5'>
-            <span className='text-subtle-foreground text-xs'>
-              Reporting agents
-            </span>
-            <span className='text-lg leading-none font-semibold tabular-nums'>
-              {reporting}
-            </span>
-          </li>
+        <ul className='flex-1 space-y-2' aria-label='Agents by status'>
           {AGENT_STATUS_ORDER.map((status) => (
             <li
               key={status}

@@ -13,7 +13,7 @@ import {
   Timer,
 } from 'lucide-react';
 
-// Single metric tile: icon, label with info, value and footer line.
+// Compact metric tile so five fit in a row: icon, label with info, value and footer line.
 const StatCard = ({
   icon: Icon,
   label,
@@ -21,12 +21,12 @@ const StatCard = ({
   footer,
   info,
 }: StatCardProps) => (
-  <div className='bg-card shadow-card flex min-w-0 items-center gap-3.5 rounded-[16px] border px-4 py-3.5'>
-    <span className='bg-brand grid size-10 shrink-0 place-items-center rounded-full text-white shadow-[0_4px_12px_-4px_#702dff80]'>
-      <Icon className='size-4' aria-hidden />
+  <div className='bg-card shadow-card flex min-w-0 items-center gap-3 rounded-[16px] border px-3.5 py-3'>
+    <span className='bg-brand grid size-8 shrink-0 place-items-center rounded-full text-white shadow-[0_4px_12px_-4px_#702dff80]'>
+      <Icon className='size-3.5' aria-hidden />
     </span>
-    <div className='min-w-0'>
-      <div className='flex items-center gap-1.5'>
+    <div className='min-w-0 flex-1'>
+      <div className='flex items-center gap-1'>
         <p className='text-subtle-foreground truncate text-xs font-medium'>
           {label}
         </p>
@@ -54,11 +54,11 @@ export const StatCards = ({ snapshot }: { snapshot: RunSnapshot }) => {
   return (
     <section
       aria-label='Key metrics'
-      className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5'
+      className='grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5'
     >
       <StatCard
         icon={Hourglass}
-        label='Callers waiting'
+        label='Waiting'
         value={<AnimatedNumber value={stats.waiting} />}
         info={{
           title: 'Callers waiting',
@@ -87,7 +87,7 @@ export const StatCards = ({ snapshot }: { snapshot: RunSnapshot }) => {
       />
       <StatCard
         icon={PhoneCall}
-        label='Calls in progress'
+        label='In progress'
         value={<AnimatedNumber value={stats.in_progress} />}
         footer={`${stats.answered} answered so far`}
         info={{
@@ -103,9 +103,9 @@ export const StatCards = ({ snapshot }: { snapshot: RunSnapshot }) => {
       />
       <StatCard
         icon={CheckCheck}
-        label='Completed calls'
+        label='Completed'
         value={<AnimatedNumber value={completed} />}
-        footer={`${formatPercent(resolved ? (completed / resolved) * 100 : 0)} of ${resolved} handled calls`}
+        footer={`${formatPercent(resolved ? (completed / resolved) * 100 : 0)} of ${resolved} handled`}
         info={{
           title: 'Completed calls',
           summary: 'Calls an agent answered that have since ended.',
@@ -119,9 +119,9 @@ export const StatCards = ({ snapshot }: { snapshot: RunSnapshot }) => {
       />
       <StatCard
         icon={PhoneMissed}
-        label='Abandoned calls'
+        label='Abandoned'
         value={<AnimatedNumber value={stats.abandoned} />}
-        footer={`${formatPercent(resolved ? (stats.abandoned / resolved) * 100 : 0)} of ${resolved} handled calls`}
+        footer={`${formatPercent(resolved ? (stats.abandoned / resolved) * 100 : 0)} of ${resolved} handled`}
         info={{
           title: 'Abandoned calls',
           summary: 'Callers who hung up before an agent answered.',
@@ -135,14 +135,14 @@ export const StatCards = ({ snapshot }: { snapshot: RunSnapshot }) => {
       />
       <StatCard
         icon={Timer}
-        label='Average wait time'
+        label='Avg wait'
         value={
           <AnimatedNumber
             value={stats.avg_wait_seconds * 1000}
             format={formatDuration}
           />
         }
-        footer='On hold before an answer'
+        footer='Before an answer'
         info={{
           title: 'Average wait time',
           summary:

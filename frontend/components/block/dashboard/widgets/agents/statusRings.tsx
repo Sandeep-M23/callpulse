@@ -46,6 +46,7 @@ export const StatusRings = ({ counts, total }: StatusRingsProps) => (
               strokeLinecap='round'
               strokeDasharray={`${fraction * circumference} ${circumference}`}
               transform={`rotate(-90 ${CENTER} ${CENTER})`}
+              className='transition-[stroke-dasharray] duration-500 ease-out'
             />
           )}
         </g>

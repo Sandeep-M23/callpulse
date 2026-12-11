@@ -42,11 +42,11 @@ export const AGENT_STATUS_LEGEND: InfoItem[] = [
   { term: 'Offline', text: 'Signed out.', tone: 'neutral' },
 ];
 
-// Outer size of the agent status rings, in px.
-export const RING_SIZE = 104;
+// Outer size of the agent status rings, in px; leaves a ~54px centre for the total.
+export const RING_SIZE = 120;
 
 // Stroke width of each agent status ring, in px.
-export const RING_STROKE = 7;
+export const RING_STROKE = 6;
 
 // Gap between nested agent status rings, in px.
-export const RING_GAP = 4;
+export const RING_GAP = 3;
