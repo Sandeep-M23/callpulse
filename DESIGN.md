@@ -55,10 +55,10 @@ flowchart LR
 **Cut:** authentication on the read APIs (anyone with the URL can read runs; `account_id` is a query parameter), error tracking, browser end-to-end tests in CI, a keep-alive ping for the free host, and multi-instance support (the projector kick and live bus are in-process `EventEmitter`s).
 
 **Known issues and limits:**
-- A sleeping free-tier host takes 30–60 s to wake, longer than the simulator's ~14 s retry window, so the first deliveries of a run against a cold deployment can fail.
+- A sleeping free-tier host takes 30–60 s to wake, longer than the simulator's ~14 s retry window. A scheduled GitHub Actions ping every 10 minutes keeps Render awake, but scheduled workflows are best-effort, so a first delivery against a cold deployment can still fail.
 - Bad-signature deliveries are logged without a `run_id` (an unverified body is never read), so per-run delivery counts show them only as an account-wide figure.
 - Waiting times are measured on the run clock (latest `occurred_at`), not wall time; if the vendor stops sending, waits stop growing.
 - The run list shows the 50 most recent runs; recent calls show 25.
 - The AI assistant is limited by Gemini's free-tier rate limits and can still phrase an answer imperfectly; it shows which data it checked so answers can be verified.
 
-**With two more days:** add a keep-alive cron and verify cold-start behaviour on the deployment; switch the projector kick and live bus to Postgres `LISTEN/NOTIFY` and run two instances; add per-account auth on the read APIs; Playwright tests for the dashboard in CI (reconnect, run switching, live updates); send deltas instead of full snapshots for large runs; and build a small evaluation set for the assistant's answers.
+**With two more days:** move the API to a host that does not sleep (or add a second health probe from outside GitHub); switch the projector kick and live bus to Postgres `LISTEN/NOTIFY` and run two instances; add per-account auth on the read APIs; Playwright tests for the dashboard in CI (reconnect, run switching, live updates); send deltas instead of full snapshots for large runs; and build a small evaluation set for the assistant's answers.

@@ -43,6 +43,22 @@ Stop everything with `docker compose down` (add `-v` to also delete the database
 
 If a port is already taken, move it, for example `BACKEND_PORT=5100 FRONTEND_PORT=3100 POSTGRES_PORT=54400 docker compose up --build --wait`. The dashboard is rebuilt to point at the new API port.
 
+## Live deployment
+
+| What | URL |
+| --- | --- |
+| Dashboard | https://callpulse-orpin.vercel.app |
+| Webhook endpoint | `POST` https://callpulse-api.onrender.com/webhooks/calls |
+| Stats endpoint | `GET` https://callpulse-api.onrender.com/api/stats?run_id=&lt;run_id&gt; |
+
+The shared secret is sent in the submission email, not stored here. Run the simulator against it:
+
+```bash
+node simulator/sim.mjs --url https://callpulse-api.onrender.com/webhooks/calls --secret <secret from the email> --pack all
+```
+
+Hosting is all free tier: the dashboard on Vercel, the API as a Docker service on Render (Virginia, [render.yaml](render.yaml)) and Postgres on Neon (same AWS region, so a query is a millisecond or two). Render's free tier sleeps after 15 minutes without traffic and takes 30 to 60 seconds to wake, which is longer than the simulator keeps retrying. A scheduled GitHub Actions job ([keep-alive.yml](.github/workflows/keep-alive.yml)) pings the API every 10 minutes to prevent that. If a first request still arrives while it is waking, wait a minute and run the simulator again.
+
 ## Environment variables
 
 Docker Compose sets everything the stack needs. Each app also has a `.env.example` listing every variable with a safe sample value: [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example).
