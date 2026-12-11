@@ -1,0 +1,33 @@
+# Render Blueprint: the API as a Docker web service in Virginia, next to the Neon database (AWS us-east-1).
+# Secrets are left unset here (sync: false) and entered in the Render dashboard when the Blueprint is created.
+services:
+  - type: web
+    name: callpulse-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    region: virginia
+    plan: free
+    # Liveness only: it does not touch the database, so Neon can suspend when idle
+    healthCheckPath: /health/live
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_SSL
+        value: 'true'
+      - key: MIGRATE_ON_START
+        value: 'true'
+      - key: TRUST_PROXY
+        value: 'true'
+      # Neon's direct (non-pooled) connection string
+      - key: DATABASE_URL
+        sync: false
+      # Shared HMAC secret for the webhook; must match the simulator's --secret
+      - key: WEBHOOK_SECRET
+        sync: false
+      # The dashboard's origin, set once the frontend has a URL
+      - key: CORS_ORIGINS
+        sync: false
+      # Optional: leave empty to switch the AI assistant off
+      - key: GEMINI_API_KEY
+        sync: false
