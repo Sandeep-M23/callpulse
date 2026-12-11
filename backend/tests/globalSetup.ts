@@ -13,7 +13,7 @@ export default async function globalSetup() {
     await admin.connect();
   } catch (error) {
     throw new Error(
-      `Cannot reach Postgres for tests at ${url.host}. Start it with "docker compose up -d --wait". (${(error as Error).message})`
+      `Cannot reach Postgres for tests at ${url.host}. Start it with "docker compose up -d --wait postgres". (${(error as Error).message})`
     );
   }
   const { rowCount } = await admin.query(
