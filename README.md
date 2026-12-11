@@ -92,7 +92,7 @@ A free key comes from https://aistudio.google.com (no card needed). Without a ke
 
 ## Tests
 
-The backend has 162 tests: unit tests for signature checks, parsing and the projection rules (including every simulator check across 50 seeds, delivered in order and shuffled, through the real parser and merge rules), and API tests against a real Postgres for the webhook, stats, live streams, projector recovery and the assistant. They need Postgres running:
+The backend has 168 tests: unit tests for signature checks, parsing and the projection rules (including every simulator check across 50 seeds, delivered in order and shuffled, through the real parser and merge rules), and API tests against a real Postgres for the webhook, stats, live streams, projector recovery and the assistant. They need Postgres running:
 
 ```bash
 docker compose up -d --wait postgres
