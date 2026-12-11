@@ -137,4 +137,4 @@ docs/           planning notes
 
 ## Time spent
 
-TODO(Sandeep): fill in your honest total before submitting. Commits run from 10 Dec 2026, 17:51, to 12 Dec 2026; this is well over the two-hour guideline.
+About 4 to 5 hours in total, spread over 10 to 12 December 2026, and not all of it deep, focused work: a good part was reviewing, restructuring and trying things out with an AI assistant. That is over the two-hour guideline.

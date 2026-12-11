@@ -2,18 +2,19 @@
 
 ## Tools used
 
-- **Claude Code** (CLI, in Cursor's terminal): planning (`docs/PLAN.md`, `docs/SIMULATION.md`), backend and frontend implementation, tests, CI, Docker setup, debugging, and drafting the docs. Every session is exported in [transcripts/](transcripts/).
-- **Google Gemini** (`gemini-3.5-flash-lite`, free tier) is *inside* the product: it powers the dashboard's run assistant. It was not used to write code.
-
-TODO(Sandeep): list any other AI tools you used (Cursor chat or autocomplete, ChatGPT, …). Their sessions also need exporting into `transcripts/`.
+- **Claude Code** (CLI, in a terminal) was the only AI tool used. It did most of the typing: scaffolding from my existing starter projects, the backend and frontend implementation, tests, CI, Docker and deployment configuration, debugging, and drafting the docs. It also used a Figma connection (MCP) for the first dashboard redesign. Every session is exported in [transcripts/](transcripts/).
+- **Google Gemini** (`gemini-3.5-flash-lite`, free tier) is part of the product, not a development tool: it powers the dashboard's run assistant.
+- No other AI tools (no ChatGPT, Copilot or IDE assistants) were used for any part of this.
 
 ## Where the AI was wrong or I overrode it
 
-TODO(Sandeep): replace these with your own words; they are drafts from the session history.
+1. **The first plan had no trace of rejected webhooks, and wanted fewer tables.** I asked why webhooks that get rejected leave no proof, kept the separate tables instead of one events table, and asked why we could not verify the signature outside the queue and still process inside it, as I had done in an earlier webhook project. That led to a `webhook_logs` table that records every delivery whatever its outcome, signature and validation checks before the `2xx`, and Postgres as the queue ([docs/PLAN.md](docs/PLAN.md), sections 3 and 7).
+2. **Code organisation.** Claude put types inline and commented each interface field. I rejected that: types and interfaces live in dedicated folders with no comments inside them, and constants and helpers live in `utils/{constants,helpers}`, matching how my other projects are organised.
 
-1. **Code organisation.** Claude put types inline and commented each interface field. I rejected that: types and interfaces now live in dedicated folders (`@types/…` in the frontend, `shared/interfaces` and `apis/interfaces` in the backend) with no comments inside them, and constants and helpers go in `utils/{constants,helpers}`, matching how my other projects are organised.
-2. **The assistant's answers were incomplete, and I checked.** Asked which calls had duplicate webhooks, the first version named 8 of 11 calls. Comparing against the database showed the logs tool returned only the newest 50 of 80 rows with no sign it was cut off. The fix was in the tool (counts, a truncated flag, and a complete per-call breakdown), not the prompt.
+A smaller one: Claude's first version of the run assistant answered "which calls had duplicate webhooks?" with 8 of the 11 calls, because its logs lookup silently returned only the newest 50 rows. Checking the answer against the database showed it, and the fix was in the tool (totals, a truncated flag, a complete per-call breakdown), not the prompt.
 
-## Code I wrote or rewrote myself
+## What I did myself
 
-TODO(Sandeep): describe the part you wrote yourself. From the history, candidates are your restructure of the frontend into `components/block/dashboard/widgets/*` with camelCase files, the camelCase renames and `shared/models` in the backend, and your edits to `useLiveRun` and the panel headers.
+- **Frontend structure.** I reorganised the dashboard into `dashboard.tsx` plus `widgets/*` folders by area (metrics, queue, agents, recent calls, chart, top bar), grouped the shared components, moved types, constants and helpers into their own folders, and renamed files to camelCase. I also made hands-on edits to components (the card headers, removing hover from the info tooltip, the live-run hook).
+- **Backend flow design.** The decisions behind the webhook flow were mine: what is stored and when (verify and persist before answering, log every delivery), the table layout, Postgres as the queue, and keeping the design easy to extend later. I applied the same camelCase and folder structure to the backend and added `shared/models`.
+- **Implementation of the backend** (including the projector) was written by Claude to those decisions, and I reviewed it by running the simulator and walking through the flow with breakpoints.
