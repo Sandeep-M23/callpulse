@@ -7,7 +7,7 @@ import {
 } from 'sequelize';
 import { sequelize } from '../config/db';
 
-// Schema is owned by migrations/; models mirror it for typed queries.
+// A tenant and its webhook secret; schema is owned by migrations/, models mirror it for typed queries
 class Account extends Model<
   InferAttributes<Account>,
   InferCreationAttributes<Account>
@@ -19,6 +19,7 @@ class Account extends Model<
   declare updatedAt: CreationOptional<Date>;
 }
 
+// Column mapping for the accounts table
 Account.init(
   {
     accountId: { type: DataTypes.TEXT, primaryKey: true },

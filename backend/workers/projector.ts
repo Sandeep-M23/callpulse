@@ -1,28 +1,9 @@
 import { logger } from '../shared/config/logger';
-import { ProjectorSignal } from '../shared/interfaces/projector-signal';
-import { claimAndApplyNext } from '../shared/services/projection/projection-service';
+import { Projector, ProjectorOptions } from '../shared/interfaces/projector';
+import { claimAndApplyNext } from '../shared/services/projection/projectionService';
+import { errorMessage } from '../shared/utils/helpers/errors';
 
-export interface ProjectorOptions {
-  signal: ProjectorSignal;
-  /** Safety poll interval while there has been recent traffic. */
-  pollMs: number;
-  /** Stop polling after this long without a kick, so the database can idle. */
-  idleAfterMs: number;
-}
-
-export interface Projector {
-  start(): void;
-  stop(): Promise<void>;
-  /** Resolves once the current drain (if any) has finished. */
-  whenIdle(): Promise<void>;
-}
-
-/**
- * Consumes the Postgres queue (events with processed_at IS NULL), one event
- * per transaction, oldest first. Woken by an in-process kick after each
- * accepted event, once at start (recovers anything a crash left pending),
- * on a safety poll while traffic is recent, and when a backoff expires.
- */
+// Drains the Postgres queue one event per transaction, woken by kicks, at start, by a safety poll and when a backoff expires
 export const createProjector = ({
   signal,
   pollMs,
@@ -35,6 +16,7 @@ export const createProjector = ({
   let poll: NodeJS.Timeout | undefined;
   let unsubscribe: (() => void) | undefined;
 
+  // Applies events until none are due; stops early if the database is down and lets the next wake retry
   const drain = async () => {
     let applied = 0;
     while (running) {
@@ -42,9 +24,8 @@ export const createProjector = ({
       try {
         result = await claimAndApplyNext();
       } catch (error) {
-        // Database unavailable: stop now; the next kick or poll retries.
         logger.error('Projector paused: database unavailable', {
-          error: error instanceof Error ? error.message : error,
+          error: errorMessage(error),
         });
         return;
       }
@@ -57,6 +38,7 @@ export const createProjector = ({
     if (applied) logger.debug('Projector drained', { applied });
   };
 
+  // Starts a drain, or queues one more if a drain is already running
   function wake() {
     if (!running) return;
     if (draining) {
@@ -73,6 +55,7 @@ export const createProjector = ({
   }
 
   return {
+    // Subscribe to kicks, poll only while traffic is recent, and drain anything a crash left pending
     start() {
       if (running) return;
       running = true;
@@ -87,6 +70,8 @@ export const createProjector = ({
       logger.info('Projector started', { pollMs, idleAfterMs });
       wake();
     },
+
+    // Stop waking and wait for the current drain to finish
     async stop() {
       running = false;
       clearInterval(poll);
@@ -94,6 +79,8 @@ export const createProjector = ({
       await draining;
       logger.info('Projector stopped');
     },
+
+    // Resolves once no drain is running (used by tests)
     whenIdle: async () => {
       while (draining) await draining;
     },

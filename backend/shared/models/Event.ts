@@ -6,9 +6,9 @@ import {
   Model,
 } from 'sequelize';
 import { sequelize } from '../config/db';
-import { bigintGetter } from './helpers';
+import { bigintGetter } from '../utils/helpers/models';
 
-// The durable inbox and the queue: processedAt null means pending.
+// The durable inbox and the projection queue; processedAt null means pending
 class Event extends Model<
   InferAttributes<Event>,
   InferCreationAttributes<Event>
@@ -30,6 +30,7 @@ class Event extends Model<
   declare lastError: CreationOptional<string | null>;
 }
 
+// Column mapping for the events table
 Event.init(
   {
     id: {

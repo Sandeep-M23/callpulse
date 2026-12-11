@@ -2,10 +2,10 @@ import { AddressInfo } from 'net';
 import { Server } from 'http';
 import request from 'supertest';
 import { createApp } from '../../apis/app';
-import { runHub } from '../../apis/services/live';
+import { runHub, runListHub } from '../../apis/services/live';
 import { sequelize } from '../../shared/config/db';
-import { RunSnapshot } from '../../shared/interfaces/snapshot';
-import { catchUpRun } from '../../shared/services/projection/projection-service';
+import { RunSnapshot, RunSummary } from '../../shared/interfaces/snapshot';
+import { catchUpRun } from '../../shared/services/projection/projectionService';
 import { resetDb } from '../helpers/db';
 import { postWebhook } from '../helpers/webhook';
 
@@ -54,19 +54,21 @@ const seedRun = async (runId: string) => {
       call_id: 'c3',
       data: { from: '+3', queue: 'sales' },
     }),
-    event(runId, 'call.answered', 40, { call_id: 'c9', agent_id: 'a7' }), // unannounced agent, no queued
+    // Unannounced agent, no queued event
+    event(runId, 'call.answered', 40, { call_id: 'c9', agent_id: 'a7' }),
   ];
   for (const e of events) await postWebhook(app, e);
-  await postWebhook(app, events[0]); // one duplicate
+  // One duplicate and one rejected delivery
+  await postWebhook(app, events[0]);
   await postWebhook(app, {
     ...events[0],
     event_id: `${runId}-bad`,
     occurred_at: 'nope',
-  }); // one rejected
+  });
   return events;
 };
 
-/** Opens the SSE stream and collects `snapshot` events as they arrive. */
+// Opens the SSE stream and collects snapshot events as they arrive
 const openStream = async (baseUrl: string, runId: string) => {
   const controller = new AbortController();
   const res = await fetch(`${baseUrl}/api/runs/${runId}/stream`, {
@@ -97,7 +99,7 @@ const openStream = async (baseUrl: string, runId: string) => {
         }
       }
     } catch {
-      // aborted
+      // Stream aborted by the test
     }
   })();
   const waitFor = async (predicate: () => boolean, timeoutMs = 3000) => {
@@ -132,6 +134,7 @@ beforeAll(done => {
 beforeEach(resetDb);
 afterAll(async () => {
   runHub.close();
+  runListHub.close();
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
   await sequelize.close();
@@ -168,6 +171,103 @@ describe('GET /api/runs', () => {
   });
 });
 
+// Opens the run list stream and collects each list as it arrives
+const openRunListStream = async (baseUrl: string) => {
+  const controller = new AbortController();
+  const res = await fetch(`${baseUrl}/api/runs/stream`, {
+    signal: controller.signal,
+  });
+  const lists: RunSummary[][] = [];
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  const pump = (async () => {
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) return;
+        buffer += decoder.decode(value, { stream: true });
+        let boundary;
+        while ((boundary = buffer.indexOf('\n\n')) !== -1) {
+          const block = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          const data = block
+            .split('\n')
+            .find(line => line.startsWith('data: '));
+          if (block.includes('event: runs') && data)
+            lists.push(JSON.parse(data.slice(6)));
+        }
+      }
+    } catch {
+      // Stream aborted by the test
+    }
+  })();
+  const waitFor = async (predicate: () => boolean, timeoutMs = 3000) => {
+    const deadline = Date.now() + timeoutMs;
+    while (!predicate()) {
+      if (Date.now() > deadline)
+        throw new Error(`timed out; got ${lists.length} lists`);
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+  };
+  return {
+    res,
+    lists,
+    waitFor,
+    close: async () => {
+      controller.abort();
+      await pump;
+    },
+  };
+};
+
+describe('GET /api/runs/stream (SSE)', () => {
+  it('sends the run list on connect, then again when a new run appears', async () => {
+    await postWebhook(
+      app,
+      event('first', 'call.queued', 1, {
+        call_id: 'c1',
+        data: { from: '+1', queue: 'q' },
+      })
+    );
+    const stream = await openRunListStream(baseUrl);
+
+    expect(stream.res.headers.get('content-type')).toMatch(
+      /text\/event-stream/
+    );
+    await stream.waitFor(() => stream.lists.length === 1);
+    expect(stream.lists[0].map(r => r.runId)).toEqual(['first']);
+
+    await postWebhook(
+      app,
+      event('second', 'call.queued', 1, {
+        call_id: 'c1',
+        data: { from: '+1', queue: 'q' },
+      })
+    );
+    // What the projector would do
+    await catchUpRun({ accountId: 'default', runId: 'second' });
+
+    await stream.waitFor(() => stream.lists.length === 2);
+    expect(stream.lists[1].map(r => r.runId)).toEqual(['second', 'first']);
+    await stream.close();
+  });
+
+  it('forgets a client when it disconnects', async () => {
+    const before = runListHub.subscriberCount();
+    const stream = await openRunListStream(baseUrl);
+    await stream.waitFor(() => stream.lists.length === 1);
+    expect(runListHub.subscriberCount()).toBe(before + 1);
+
+    await stream.close();
+    const deadline = Date.now() + 2000;
+    while (runListHub.subscriberCount() !== before && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    expect(runListHub.subscriberCount()).toBe(before);
+  });
+});
+
 describe('GET /api/runs/:runId/snapshot', () => {
   it('returns the full dashboard state for a run', async () => {
     await seedRun('snap-1');
@@ -193,9 +293,9 @@ describe('GET /api/runs/:runId/snapshot', () => {
       delivery: { accepted: 8, duplicate: 1, ignored: 0, rejectedInvalid: 1 },
       pipeline: { pending: 0, quarantined: 0, oldestPendingAgeMs: null },
     });
-    // Longest waiting first.
+    // Longest waiting first
     expect(snapshot.waiting.map(c => c.callId)).toEqual(['c3', 'c2']);
-    // Natural order (a2 before a10); a7 never announced itself.
+    // Natural order (a2 before a10); a7 never announced itself
     expect(snapshot.agents.map(a => [a.agentId, a.status])).toEqual([
       ['a2', 'available'],
       ['a7', null],
@@ -257,7 +357,8 @@ describe('GET /api/runs/:runId/stream (SSE)', () => {
       app,
       event('live-1', 'call.answered', 5, { call_id: 'c1', agent_id: 'a1' })
     );
-    await catchUpRun({ accountId: 'default', runId: 'live-1' }); // what the projector would do
+    // What the projector would do
+    await catchUpRun({ accountId: 'default', runId: 'live-1' });
 
     await stream.waitFor(() => stream.snapshots.length === 2);
     expect(stream.snapshots[1]).toMatchObject({

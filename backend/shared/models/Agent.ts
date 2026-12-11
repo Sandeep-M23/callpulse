@@ -6,10 +6,10 @@ import {
   Model,
 } from 'sequelize';
 import { sequelize } from '../config/db';
-import { AgentStatus } from '../interfaces/webhook-event';
-import { bigintGetter } from './helpers';
+import { AgentStatus } from '../interfaces/webhookEvent';
+import { bigintGetter } from '../utils/helpers/models';
 
-// status null = never sent a status event: shown as unknown, not counted.
+// One agent in a run; status null means it never sent a status event (shown as unknown, not counted)
 class Agent extends Model<
   InferAttributes<Agent>,
   InferCreationAttributes<Agent>
@@ -26,6 +26,7 @@ class Agent extends Model<
   declare updatedAt: CreationOptional<Date>;
 }
 
+// Column mapping for the agents table
 Agent.init(
   {
     accountId: { type: DataTypes.TEXT, primaryKey: true },

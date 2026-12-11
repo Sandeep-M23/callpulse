@@ -6,10 +6,10 @@ import {
   Model,
 } from 'sequelize';
 import { sequelize } from '../config/db';
-import { WebhookOutcome } from '../interfaces/webhook-event';
-import { bigintGetter } from './helpers';
+import { WebhookOutcome } from '../interfaces/webhookEvent';
+import { bigintGetter } from '../utils/helpers/models';
 
-// One row per delivery attempt, whatever the outcome. Never holds the body.
+// One row per delivery attempt, whatever the outcome; never holds the body
 class WebhookLog extends Model<
   InferAttributes<WebhookLog>,
   InferCreationAttributes<WebhookLog>
@@ -33,6 +33,7 @@ class WebhookLog extends Model<
   declare durationMs: number | null;
 }
 
+// Column mapping for the webhook_logs table
 WebhookLog.init(
   {
     id: {

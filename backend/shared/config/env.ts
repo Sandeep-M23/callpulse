@@ -1,20 +1,13 @@
 import 'dotenv/config';
+import { required } from '../utils/helpers/env';
 
-const required = (name: string): string => {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} is not defined`);
-  }
-  return value;
-};
-
+// Typed settings read once from the environment; dbTimeoutMs stays under the vendor's 3 s timeout so we answer 503 first
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'local',
   port: Number(process.env.PORT) || 5000,
   projectName: process.env.PROJECT_NAME || 'callpulse-backend',
   databaseUrl: required('DATABASE_URL'),
   dbSsl: process.env.DB_SSL === 'true',
-  // Kept below the vendor's 3 s timeout so we answer 503 before it gives up.
   dbTimeoutMs: Number(process.env.DB_TIMEOUT_MS) || 2000,
   migrateOnStart: process.env.MIGRATE_ON_START === 'true',
   projectorEnabled: process.env.PROJECTOR_ENABLED !== 'false',

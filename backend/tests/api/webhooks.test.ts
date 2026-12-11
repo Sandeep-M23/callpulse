@@ -1,6 +1,6 @@
 import { createApp } from '../../apis/app';
 import { sequelize } from '../../shared/config/db';
-import { projectorSignal } from '../../shared/services/projector-signal';
+import { projectorSignal } from '../../shared/services/projectorSignal';
 import { count, createAccount, resetDb, rows } from '../helpers/db';
 import { callEvent, postWebhook, sign } from '../helpers/webhook';
 
@@ -285,7 +285,7 @@ describe('POST /webhooks/:accountId/calls: tenants', () => {
     });
     expect(res.status).toBe(200);
 
-    // The same ids under the default account are a different event.
+    // The same ids under the default account are a different event
     await postWebhook(app, event);
     const stored = await rows<{ account_id: string }>(
       'SELECT account_id FROM events ORDER BY id'

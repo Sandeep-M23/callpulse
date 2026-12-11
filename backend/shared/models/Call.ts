@@ -6,10 +6,9 @@ import {
   Model,
 } from 'sequelize';
 import { sequelize } from '../config/db';
-import { bigintGetter } from './helpers';
+import { bigintGetter, msColumn } from '../utils/helpers/models';
 
-// Current facts per call. Each fact keeps its winning event id so merges
-// stay order-independent (earliest (occurred_at, event_id) wins).
+// Current facts per call; each fact keeps its winning event id so merges stay order-independent
 class Call extends Model<InferAttributes<Call>, InferCreationAttributes<Call>> {
   declare accountId: string;
   declare runId: string;
@@ -31,12 +30,7 @@ class Call extends Model<InferAttributes<Call>, InferCreationAttributes<Call>> {
   declare updatedAt: CreationOptional<Date>;
 }
 
-const msColumn = (field: string) => ({
-  type: DataTypes.BIGINT,
-  allowNull: true,
-  get: bigintGetter(field),
-});
-
+// Column mapping for the calls table
 Call.init(
   {
     accountId: { type: DataTypes.TEXT, primaryKey: true },

@@ -1,26 +1,36 @@
-import { createApp } from './app';
-import { runHub } from './services/live';
 import { connectDb, sequelize } from '../shared/config/db';
 import { env } from '../shared/config/env';
 import { logger } from '../shared/config/logger';
 import { runMigrations } from '../shared/db/migrate';
-import { projectorSignal } from '../shared/services/projector-signal';
+import { errorMessage } from '../shared/utils/helpers/errors';
+import { projectorSignal } from '../shared/services/projectorSignal';
 import { createProjector } from '../workers/projector';
+import { createApp } from './app';
+import { runHub, runListHub } from './services/live';
+import { SHUTDOWN_TIMEOUT_MS } from './utils/constants/server';
 
+// Connects, migrates, serves HTTP, runs the projector and handles shutdown
 const startServer = async () => {
   try {
+    // Announce startup
     logger.info('Starting server');
+
+    // Connect to Postgres before anything else touches the DB
     await connectDb();
+
+    // Apply pending migrations when enabled (e.g. on deploy)
     if (env.migrateOnStart) {
       await runMigrations(sequelize);
     }
 
+    // Build the Express app and start accepting HTTP traffic
     const app = createApp();
+
     const server = app.listen(env.port, () => {
       logger.info(`${env.projectName} server is running on port ${env.port}`);
     });
 
-    // In-process by default: Render's free tier has no background workers.
+    // Run the projector in-process unless it is disabled (e.g. a separate worker owns it)
     const projector = env.projectorEnabled
       ? createProjector({
           signal: projectorSignal,
@@ -28,30 +38,33 @@ const startServer = async () => {
           idleAfterMs: env.projectorIdleAfterMs,
         })
       : null;
+
     projector?.start();
 
+    // Close live streams, drain HTTP, stop the projector, then the DB; force exit after the timeout
     const shutdown = (signal: string) => {
       logger.info(`Received ${signal}, shutting down gracefully`);
-      // End live streams first; open SSE connections would block close().
       runHub.close();
+      runListHub.close();
       server.close(async () => {
-        // Finish the in-flight projection before closing the pool.
         await projector?.stop();
         await sequelize.close();
         process.exit(0);
       });
-      // Force exit if open connections still keep the server alive.
-      setTimeout(() => process.exit(1), 10000).unref();
+      setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
     };
 
+    // Shut down cleanly on container stop or Ctrl+C
     process.on('SIGTERM', () => shutdown('SIGTERM'));
     process.on('SIGINT', () => shutdown('SIGINT'));
   } catch (error) {
+    // Any startup failure is fatal: log it and exit non-zero
     logger.error('Failed to start server', {
-      error: error instanceof Error ? error.message : error,
+      error: errorMessage(error),
     });
     process.exit(1);
   }
 };
 
+// Boot
 startServer();

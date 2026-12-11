@@ -1,21 +1,16 @@
 import { createHmac } from 'crypto';
 import { Express } from 'express';
 import request from 'supertest';
+import { PostOptions } from '../interfaces/helpers';
 
+// Secret setupEnv gives the default account
 export const TEST_SECRET = 'test-secret';
 
+// X-Signature value for a body, as the vendor computes it
 export const sign = (body: string, secret = TEST_SECRET) =>
   `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
 
-interface PostOptions {
-  secret?: string;
-  path?: string;
-  /** Overrides the computed X-Signature; null sends no header. */
-  signature?: string | null;
-  contentType?: string | null;
-}
-
-/** POSTs a body exactly as given (string bytes), signed like the vendor. */
+// POSTs a body exactly as given (string bytes), signed like the vendor
 export const postWebhook = (
   app: Express,
   body: unknown,
@@ -33,6 +28,7 @@ export const postWebhook = (
   return req.send(raw);
 };
 
+// A valid call.answered body with a fresh event id, overridable per test
 let counter = 0;
 export const callEvent = (overrides: Record<string, unknown> = {}) => ({
   event_id: `r1-e${++counter}`,

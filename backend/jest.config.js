@@ -2,16 +2,14 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  // Transpile only; `npm run typecheck` covers types for src and tests.
   transform: {
     '^.+\\.ts$': 'ts-jest',
   },
   roots: ['<rootDir>/tests'],
   testMatch: ['**/*.test.ts'],
   testPathIgnorePatterns: ['/node_modules/', '/helpers/'],
-  globalSetup: '<rootDir>/tests/global-setup.ts',
-  setupFiles: ['<rootDir>/tests/setup-env.ts'],
-  // API tests share one Postgres test database.
+  globalSetup: '<rootDir>/tests/globalSetup.ts',
+  setupFiles: ['<rootDir>/tests/setupEnv.ts'],
   maxWorkers: 1,
   clearMocks: true,
   restoreMocks: true,

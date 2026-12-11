@@ -1,28 +1,20 @@
 import { execFileSync } from 'child_process';
 import path from 'path';
+import { SimFixture } from '../interfaces/helpers';
 
+// The grader's simulator, next to the backend
 export const SIMULATOR_PATH = path.resolve(
   __dirname,
   '../../../simulator/sim.mjs'
 );
 
-export interface SimFixture {
-  check: string;
-  seed: number;
-  runId: string;
-  /** Request bodies in delivery order, duplicates and shuffles included. */
-  bodies: string[];
-  /** Flat expected stats, keyed like the simulator ("agents.available"). */
-  expected: Record<string, number>;
-}
-
-/** The grader's own plans and answers for every check, seeds 1..seeds. */
+// The grader's own plans and answers for every check, seeds 1..seeds
 export const loadSimulatorFixtures = (seeds: number): SimFixture[] =>
   JSON.parse(
     execFileSync(
       process.execPath,
       [
-        path.join(__dirname, 'generate-sim-fixtures.mjs'),
+        path.join(__dirname, 'generateSimFixtures.mjs'),
         SIMULATOR_PATH,
         String(seeds),
       ],

@@ -6,8 +6,9 @@ import {
   Model,
 } from 'sequelize';
 import { sequelize } from '../config/db';
-import { bigintGetter } from './helpers';
+import { bigintGetter } from '../utils/helpers/models';
 
+// One simulation run: its latest simulated clock, event count and projection version
 class Run extends Model<InferAttributes<Run>, InferCreationAttributes<Run>> {
   declare accountId: string;
   declare runId: string;
@@ -18,6 +19,7 @@ class Run extends Model<InferAttributes<Run>, InferCreationAttributes<Run>> {
   declare lastEventAt: CreationOptional<Date>;
 }
 
+// Column mapping for the runs table
 Run.init(
   {
     accountId: { type: DataTypes.TEXT, primaryKey: true },

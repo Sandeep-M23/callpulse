@@ -1,4 +1,4 @@
-import { emptyCall } from '../../shared/domain/merge-call';
+import { emptyCall } from '../../shared/domain/mergeCall';
 import { buildTimeline } from '../../shared/domain/timeline';
 import { CallState } from '../../shared/interfaces/projection';
 

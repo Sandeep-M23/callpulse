@@ -2,11 +2,9 @@ import { existsSync, readdirSync, readFileSync } from 'fs';
 import path from 'path';
 import { QueryTypes, Sequelize } from 'sequelize';
 import { logger } from '../config/logger';
+import { MIGRATION_LOCK_KEY } from '../utils/constants/db';
 
-// Any constant works; it only has to be the same for every instance.
-const MIGRATION_LOCK_KEY = 4_270_311;
-
-// Works from source (shared/db) and from the build (dist/shared/db).
+// Finds migrations/ from source (shared/db) or from the build (dist/shared/db)
 const findMigrationsDir = (): string => {
   const candidates = [
     path.resolve(__dirname, '..', '..', 'migrations'),
@@ -21,12 +19,7 @@ const findMigrationsDir = (): string => {
   return dir;
 };
 
-/**
- * Applies every migrations/NNN_*.sql file not yet recorded in
- * schema_migrations, in name order, inside one transaction (Postgres DDL is
- * transactional, so a failure leaves the schema untouched). A transaction
- * advisory lock stops two instances that boot together from migrating twice.
- */
+// Applies unapplied migrations/NNN_*.sql files in name order, in one transaction, under an advisory lock
 export const runMigrations = async (
   sequelize: Sequelize
 ): Promise<string[]> => {
@@ -37,10 +30,13 @@ export const runMigrations = async (
 
   const applied: string[] = [];
   await sequelize.transaction(async lockTransaction => {
+    // Two instances booting together wait here instead of migrating twice
     await sequelize.query('SELECT pg_advisory_xact_lock(:key)', {
       replacements: { key: MIGRATION_LOCK_KEY },
       transaction: lockTransaction,
     });
+
+    // Load the versions already recorded
     await sequelize.query(
       `CREATE TABLE IF NOT EXISTS schema_migrations (
          version text PRIMARY KEY,
@@ -54,6 +50,7 @@ export const runMigrations = async (
     );
     const done = new Set(rows.map(row => row.version));
 
+    // Run each new file and record it; Postgres DDL is transactional, so a failure leaves the schema untouched
     for (const file of files) {
       if (done.has(file)) continue;
       const sql = readFileSync(path.join(dir, file), 'utf8');

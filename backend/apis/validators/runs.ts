@@ -1,18 +1,12 @@
-import { param, query } from 'express-validator';
-import {
-  ACCOUNT_ID_PATTERN,
-  MAX_ID_LENGTH,
-} from '../../shared/utils/constants/webhook';
-import { validateResult } from './result-validator';
+import { param } from 'express-validator';
+import { MAX_ID_LENGTH } from '../../shared/utils/constants/webhook';
+import { accountQuery } from './common';
+import { validateResult } from './resultValidator';
 
-const accountQuery = query('account_id')
-  .optional()
-  .isString()
-  .matches(ACCOUNT_ID_PATTERN)
-  .withMessage('account_id is invalid');
-
+// GET /api/runs
 export const validateListRuns = [accountQuery, validateResult];
 
+// Routes under /api/runs/:runId
 export const validateRunParams = [
   param('runId')
     .isString()

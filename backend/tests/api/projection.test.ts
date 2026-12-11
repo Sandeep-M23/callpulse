@@ -1,11 +1,12 @@
 import request from 'supertest';
 import { createApp } from '../../apis/app';
 import { sequelize } from '../../shared/config/db';
-import { liveBus } from '../../shared/services/live-bus';
-import { projectorSignal } from '../../shared/services/projector-signal';
-import { createProjector, Projector } from '../../workers/projector';
+import { liveBus } from '../../shared/services/liveBus';
+import { projectorSignal } from '../../shared/services/projectorSignal';
+import { createProjector } from '../../workers/projector';
 import { count, resetDb, rows } from '../helpers/db';
 import { postWebhook } from '../helpers/webhook';
+import { Projector } from '../../shared/interfaces/projector';
 
 const app = createApp();
 const RUN = 'proj-1';
@@ -25,7 +26,7 @@ const event = (
   ...fields,
 });
 
-// One completed call (wait 12 s), one waiting call, one agent on call.
+// One completed call (wait 12 s), one waiting call, one agent on call
 const lifecycle = () => [
   event('agent.status_changed', 0, {
     agent_id: 'a1',
@@ -181,7 +182,7 @@ describe('projector', () => {
 
   it('backs off a failing event, keeps projecting others, and quarantines after 5 attempts (S16)', async () => {
     await postWebhook(app, lifecycle()[0]);
-    // A row that passed ingest but cannot be projected (simulates a bug).
+    // A row that passed ingest but cannot be projected (simulates a bug)
     await sequelize.query(
       `INSERT INTO events (account_id, run_id, event_id, type, occurred_at_ms, payload, payload_hash)
        VALUES ('default', :run, 'poison', 'call.answered', 0, '{}', repeat('0', 64))`,
@@ -206,9 +207,10 @@ describe('projector', () => {
     expect(new Date(poison.next_attempt_at).getTime()).toBeGreaterThan(
       Date.now()
     );
-    expect(await count('calls')).toBe(1); // the healthy event behind it went through
+    // The healthy event behind it went through
+    expect(await count('calls')).toBe(1);
 
-    // Fast-forward to the last allowed attempt.
+    // Fast-forward to the last allowed attempt
     await sequelize.query(
       "UPDATE events SET process_attempts = 4, next_attempt_at = NULL WHERE event_id = 'poison'"
     );
@@ -219,7 +221,7 @@ describe('projector', () => {
     );
     expect(quarantined.process_attempts).toBe(5);
 
-    // Stats still answer; the quarantined event is simply left out.
+    // Stats still answer; the quarantined event is simply left out
     const res = await getStats();
     expect(res.status).toBe(200);
     expect(res.body.waiting).toBe(1);
