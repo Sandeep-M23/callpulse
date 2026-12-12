@@ -1,17 +1,13 @@
 # AI session transcripts
 
-These transcripts cover the **development phase** of the assignment: planning, implementation, tests, CI, Docker and the written docs (10 to 11 December 2026). They are exports of the full conversations, unedited apart from the redactions listed below, one file per session, in the order the sessions started. Both sides of each conversation are included, along with the tool calls the assistant made and their results. Only secrets (the Gemini API key) are redacted.
+Exports of the Claude Code sessions from the **development phase** (planning, implementation, tests, CI, Docker and docs; 10 to 11 December 2026), one file per session in the order they started. They include both sides of every conversation, plus the tool calls and their results. The later deployment work is not included. No other AI tool was used.
 
-The later deployment and verification work (Neon, Render and Vercel setup, the CORS fix and the final checks) was done in the same Claude Code session but is not part of this export.
+Claude Code has no Markdown export, so the files are converted from its own session logs by a script that changes nothing except the redactions below.
 
-Claude Code does not export Markdown itself, so these were converted from its own session logs (JSONL) with a script that changes nothing except redaction. No other AI tool was used.
+## Redacted
 
-## What was redacted
-
-- **References from previous work.** At the start of the first session, Claude Code was pointed at my earlier private projects so it could learn the stack and conventions I prefer. I used them as references, including as the starting point for the project scaffold. Their code is **not published**: the output of reading them (file listings and source code) is replaced by `[redacted: output of reading a previous private project, which is not published]`. Their folder and project names appear as `[previous work]`, `[previous project]` or `[previous starter]`, source paths and function names from them as `[code reference from previous work]`, and three third-party email addresses found in that code as `[redacted email]`.
+- **Previous work.** Earlier private projects were used as references. The output of reading them is replaced by `[redacted: …]`; their names, code references and three email addresses appear as `[previous work]`, `[previous project]`, `[code reference from previous work]` and `[redacted email]`.
 - **Secrets.** The Gemini API key.
-
-Nothing else was changed. Files were regenerated from Claude Code's own session logs, so every prompt, reply and tool call of this project is as it happened.
 
 | File | Source session log | Started (UTC) |
 | --- | --- | --- |
