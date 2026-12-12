@@ -28,7 +28,7 @@ flowchart LR
 
 ## Data and rules
 
-Every table is keyed by `account_id` first, so tenants stay separate. Times are stored as integer milliseconds, so the 20-second SLA boundary is exact.
+Every per-run key and index, including the duplicate check, starts with `account_id`, so tenants stay separate. Times are stored as integer milliseconds, so the 20-second SLA boundary is exact.
 
 | Table | What it holds |
 | --- | --- |
