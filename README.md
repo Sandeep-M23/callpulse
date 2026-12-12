@@ -57,7 +57,7 @@ The shared secret is sent in the submission email, not stored here. Run the simu
 node simulator/sim.mjs --url https://callpulse-api.onrender.com/webhooks/calls --secret <secret from the email> --pack all
 ```
 
-Hosting is all free tier: the dashboard on Vercel, the API as a Docker service on Render (Virginia, [render.yaml](render.yaml)) and Postgres on Neon (same AWS region, so a query is a millisecond or two). Render's free tier sleeps after 15 minutes without traffic and takes 30 to 60 seconds to wake, which is longer than the simulator keeps retrying. A scheduled GitHub Actions job ([keep-alive.yml](.github/workflows/keep-alive.yml)) pings the API every 10 minutes to prevent that. If a first request still arrives while it is waking, wait a minute and run the simulator again.
+Hosting is all free tier: the dashboard on Vercel, the API as a Docker service on Render (Virginia, [render.yaml](render.yaml)) and Postgres on Neon (same AWS region, so a query is a millisecond or two). Render's free tier sleeps after 15 minutes without traffic and takes 30 to 60 seconds to wake, which is longer than the simulator keeps retrying. An external monitor on [cron-job.org](https://cron-job.org) requests `/health/live` every 5 minutes, around the clock, to prevent that. A scheduled GitHub Actions job ([keep-alive.yml](.github/workflows/keep-alive.yml)) is a backup only, because GitHub can delay scheduled jobs by hours. If a first request still arrives while it is waking, wait a minute and run the simulator again.
 
 ## Environment variables
 

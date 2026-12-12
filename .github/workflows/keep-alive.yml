@@ -1,5 +1,7 @@
 # Render's free tier sleeps after 15 minutes without traffic and takes 30-60 s to wake, longer than the simulator retries.
-# This pings the API's liveness endpoint (no database query, so Neon can still suspend) every 10 minutes.
+# The primary keep-alive is an external cron-job.org monitor hitting /health/live every 5 minutes.
+# This job is a backup: GitHub delays scheduled runs on quiet repositories, sometimes by hours.
+# It pings the API's liveness endpoint (no database query, so Neon can still suspend) every 10 minutes when GitHub runs it on time.
 # Set the repository variable API_URL (Settings > Secrets and variables > Actions > Variables) to the API's base URL.
 name: Keep alive
 
