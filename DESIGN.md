@@ -69,7 +69,7 @@ Not built. That is about 432 million events a day: only 0.5 per second per accou
 - Browser end-to-end tests in CI
 
 **Known issues**
-- The free host sleeps after 15 idle minutes and takes 30 to 60 s to wake, longer than the simulator retries. An external monitor (cron-job.org) pings it every 5 minutes. A GitHub Actions schedule was tried first and dropped: GitHub ran it once in about 16 hours.
+- The free host sleeps after 15 idle minutes and takes 30 to 60 s to wake, longer than the simulator retries. An external monitor (cron-job.org) pings it every 5 minutes. A GitHub Actions schedule is the backup only: the first version ran once in about 16 hours, because GitHub delays or drops scheduled runs under load.
 - Deliveries with a bad signature are logged without a `run_id`, because an unverified body is never read.
 - Wait times use the run clock (latest `occurred_at`), so if the vendor stops sending, waits stop growing.
 
