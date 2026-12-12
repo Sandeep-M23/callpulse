@@ -11,7 +11,7 @@
 1. **Rejected webhooks left no trace.** The first plan dropped rejected webhooks and leaned towards fewer tables. I asked how we would prove what was rejected and kept the separate tables. That led to a `webhook_logs` table for every delivery, verifying and saving before the `2xx`, and Postgres as the queue ([docs/PLAN.md](docs/PLAN.md), sections 3 and 7).
 2. **Code organisation.** Claude put types inline with a comment on every field. I rejected that: types live in dedicated folders without field comments, and constants and helpers live in `utils/`.
 
-A smaller one: the AI assistant's first answer to "which calls had duplicate webhooks?" named 8 of 11 calls, because its logs lookup silently returned only the newest 50 rows. Checking it against the database showed the gap, and the fix went into the lookup (totals, a truncated flag, a per-call breakdown), not the prompt.
+A smaller one: the AI assistant listed only 8 of the 11 calls that had duplicate webhooks. Its log lookup returned just the newest 50 rows and never said the list was cut off. Comparing its answer with the database exposed this, and I fixed the lookup (it now returns totals and a per-call breakdown) instead of rewording the prompt.
 
 ## What I did myself
 
