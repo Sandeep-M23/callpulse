@@ -67,17 +67,13 @@ Not built. That is about 432 million events a day: only 0.5 per second per accou
 - Authentication on the read APIs (`account_id` is just a query parameter)
 - Error tracking
 - Browser end-to-end tests in CI
-- Running more than one API instance
 
 **Known issues**
-- The free host sleeps after 15 idle minutes and takes 30 to 60 s to wake, longer than the simulator retries. A GitHub Actions ping every 10 minutes keeps it awake, but scheduled runs can be late.
+- The free host sleeps after 15 idle minutes and takes 30 to 60 s to wake, longer than the simulator retries. A GitHub Actions ping every 10 minutes keeps it awake, but it can run late.
 - Deliveries with a bad signature are logged without a `run_id`, because an unverified body is never read.
 - Wait times use the run clock (latest `occurred_at`), so if the vendor stops sending, waits stop growing.
 
 **With two more days I would add**
-- A host that does not sleep
-- The Kafka and processor split above, behind the existing `EventStore` interface, with two API instances
-- Per-account authentication on the read APIs
-- Playwright tests in CI (reconnect, run switching, live updates)
-- Deltas instead of full snapshots for large runs
-- An evaluation set for the AI assistant
+- A host that does not sleep (a paid always-on instance, or a free always-on VM)
+- The Kafka and processor split above, behind the existing `EventStore` interface
+- Per-account authentication on the read APIs, plus Playwright tests in CI
