@@ -2687,7 +2687,7 @@ sandeep.m24.rathnam@gmail.com
 
 ```json
 {
-  "command": "cat > .gitignore <<'EOF'\nnode_modules/\ndist/\n.next/\ncoverage/\nlogs/\n*.log\n.env\n.env.*\n!.env.example\n.DS_Store\n*.tsbuildinfo\nnext-env.d.ts\nEOF\ngit init -b main && git add .gitignore ASSIGNMENT.md simulator && git commit -q -m \"chore: add assignment brief and vendor simulator\" && git log --oneline",
+  "command": "cat > .gitignore <<'EOF'\nnode_modules/\ndist/\n.next/\ncoverage/\nlogs/\n*.log\n.env\n.env.*\n!.env.example\n.DS_Store\n*.tsbuildinfo\nnext-env.d.ts\nEOF\ngit init -b main && git add .gitignore ASSIGNMENT.md simulator && git commit -q -m \"chore: add assignment brief and vendor simulator\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\" && git log --oneline",
   "description": "Initialize git repo and make first commit"
 }
 ```
@@ -3941,7 +3941,7 @@ The generated `frontend/.gitignore` would hide `frontend/.env.example`, which th
 
 ```json
 {
-  "command": "git add backend docker-compose.yml && git status --short backend docker-compose.yml | grep -E \"\\.env$|node_modules|dist/\" ; git commit -q -m \"feat(backend): scaffold Express API from the previous work backend starter\n\nTrimmed starter: Express, helmet, cors, request id, winston, Sequelize on\nPostgres, express-validator (400 on invalid input), global error handler,\ngraceful shutdown, DB-aware /health, Jest + supertest.\n\nDropped Kafka, ClickHouse, Elasticsearch, fluentd, Redis/BullMQ, Stripe and\nauth: none are needed here and they block running locally without accounts.\nPostgres runs via docker compose on port 54329 to avoid local clashes.\" && git add frontend && git status --short frontend | grep -E \"\\.env\\.local|node_modules|\\.next\" ; git commit -q -m \"feat(frontend): scaffold Next 16 dashboard from the previous work FE starter\n\nNext 16 App Router + Tailwind 4, shadcn/ui (new-york, radix, lucide),\nTanStack Query, jotai, sonner, next-themes, recharts, axios getData wrapper\nwith asyncHandler. Placeholder home page shows backend health.\" && git log --oneline && git status --short",
+  "command": "git add backend docker-compose.yml && git status --short backend docker-compose.yml | grep -E \"\\.env$|node_modules|dist/\" ; git commit -q -m \"feat(backend): scaffold Express API from the previous work backend starter\n\nTrimmed starter: Express, helmet, cors, request id, winston, Sequelize on\nPostgres, express-validator (400 on invalid input), global error handler,\ngraceful shutdown, DB-aware /health, Jest + supertest.\n\nDropped Kafka, ClickHouse, Elasticsearch, fluentd, Redis/BullMQ, Stripe and\nauth: none are needed here and they block running locally without accounts.\nPostgres runs via docker compose on port 54329 to avoid local clashes.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\" && git add frontend && git status --short frontend | grep -E \"\\.env\\.local|node_modules|\\.next\" ; git commit -q -m \"feat(frontend): scaffold Next 16 dashboard from the previous work FE starter\n\nNext 16 App Router + Tailwind 4, shadcn/ui (new-york, radix, lucide),\nTanStack Query, jotai, sonner, next-themes, recharts, axios getData wrapper\nwith asyncHandler. Placeholder home page shows backend health.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\" && git log --oneline && git status --short",
   "description": "Commit backend and frontend scaffolds separately"
 }
 ```
@@ -4132,7 +4132,7 @@ Next I'll commit the cleanup and the plan together.
 
 ```json
 {
-  "command": "git add backend/.gitignore docs/PLAN.md && git commit -q -m \"docs: add plan of action; move ignore rules into backend\n\nRoot .gitignore removed: backend and frontend each own their ignore rules.\" && git log --oneline -1 && git status --short",
+  "command": "git add backend/.gitignore docs/PLAN.md && git commit -q -m \"docs: add plan of action; move ignore rules into backend\n\nRoot .gitignore removed: backend and frontend each own their ignore rules.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\" && git log --oneline -1 && git status --short",
   "description": "Commit plan and gitignore move"
 }
 ```
@@ -45997,6 +45997,8 @@ a5a97be sandeep feat(frontend): compact five-up stat cards and roomier agent sta
 Stat cards fit five in a row from xl with shorter labels and a tighter
 layout. The agent ring grows to 120px with thinner strokes so the total
 fits in its centre, and the arcs animate between counts.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 == sha compare
 b96289c
