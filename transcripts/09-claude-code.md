@@ -50,23 +50,16 @@ delayed or dropped. Falls back to the public API URL when the API_URL
 variable is unset instead of silently skipping. cron-job.org remains
 the primary keep-alive.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-
 bcdca72 sandeep ci: drop the GitHub Actions keep-alive in favour of cron-job.org
 GitHub ran the scheduled ping once in about 16 hours, so it never kept
 Render's free tier awake. The external cron-job.org monitor does that job.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 c982f0b sandeep docs: cron-job.org is the primary keep-alive, GitHub Actions the backup
 GitHub ran the scheduled ping only twice in about 15 hours, far too
 rarely to stop Render's free tier from sleeping. An external monitor now
 requests /health/live every 5 minutes; the workflow stays as a backup.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-
 d06a378 sandeep docs: accurate wording for how tenant keys are laid out
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 1fe0a51 sandeep docs: shorten the transcripts README
 

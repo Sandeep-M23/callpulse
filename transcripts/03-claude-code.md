@@ -3865,7 +3865,7 @@ All the uncommitted changes are the ring and stat card changes. Committing and p
 
 ```json
 {
-  "command": "git add frontend/components/block/dashboard/widgets/agents/agentsPanel.tsx frontend/components/block/dashboard/widgets/agents/statusRings.tsx frontend/components/block/dashboard/widgets/metrics/statCards.tsx frontend/components/block/dashboard/widgets/states/dashboardSkeleton.tsx frontend/utils/constants/agents.ts && git commit -q -F - <<'EOF'\nfeat(frontend): compact five-up stat cards and roomier agent status ring\n\nStat cards fit five in a row from xl with shorter labels and a tighter\nlayout. The agent ring grows to 120px with thinner strokes so the total\nfits in its centre, and the arcs animate between counts.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nEOF\ngit push origin main 2>&1 | tail -3 && git log --oneline -1 && git status --short | wc -l",
+  "command": "git add frontend/components/block/dashboard/widgets/agents/agentsPanel.tsx frontend/components/block/dashboard/widgets/agents/statusRings.tsx frontend/components/block/dashboard/widgets/metrics/statCards.tsx frontend/components/block/dashboard/widgets/states/dashboardSkeleton.tsx frontend/utils/constants/agents.ts && git commit -q -F - <<'EOF'\nfeat(frontend): compact five-up stat cards and roomier agent status ring\n\nStat cards fit five in a row from xl with shorter labels and a tighter\nlayout. The agent ring grows to 120px with thinner strokes so the total\nfits in its centre, and the arcs animate between counts.\nEOF\ngit push origin main 2>&1 | tail -3 && git log --oneline -1 && git status --short | wc -l",
   "description": "Commit the dashboard changes and push to main"
 }
 ```
@@ -5103,7 +5103,7 @@ Checking the indexes showed my suggested wording was imprecise, since the projec
 
 ```json
 {
-  "command": "git add DESIGN.md && git commit -q -F - <<'EOF'\ndocs: accurate wording for how tenant keys are laid out\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nEOF\ngit push -q origin main 2>&1 | tail -2; git log --oneline -1; sed -n 31p DESIGN.md",
+  "command": "git add DESIGN.md && git commit -q -F - <<'EOF'\ndocs: accurate wording for how tenant keys are laid out\nEOF\ngit push -q origin main 2>&1 | tail -2; git log --oneline -1; sed -n 31p DESIGN.md",
   "description": "Commit and push the DESIGN.md wording fix"
 }
 ```
@@ -5293,7 +5293,7 @@ Prettier flags the root files, but CI only runs Prettier inside `backend/` and `
 
 ```json
 {
-  "command": "git add README.md DESIGN.md .github/workflows/keep-alive.yml && git commit -q -F - <<'EOF'\ndocs: cron-job.org is the primary keep-alive, GitHub Actions the backup\n\nGitHub ran the scheduled ping only twice in about 15 hours, far too\nrarely to stop Render's free tier from sleeping. An external monitor now\nrequests /health/live every 5 minutes; the workflow stays as a backup.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nEOF\ngit push -q origin main 2>&1 | tail -2; git log --oneline -1",
+  "command": "git add README.md DESIGN.md .github/workflows/keep-alive.yml && git commit -q -F - <<'EOF'\ndocs: cron-job.org is the primary keep-alive, GitHub Actions the backup\n\nGitHub ran the scheduled ping only twice in about 15 hours, far too\nrarely to stop Render's free tier from sleeping. An external monitor now\nrequests /health/live every 5 minutes; the workflow stays as a backup.\nEOF\ngit push -q origin main 2>&1 | tail -2; git log --oneline -1",
   "description": "Commit and push the keep-alive doc updates"
 }
 ```
@@ -5416,7 +5416,7 @@ backend/apis/utils/constants/live.ts:14:  Connection: 'keep-alive',
 
 ```json
 {
-  "command": "git add README.md DESIGN.md && git status --short && git commit -q -F - <<'EOF'\nci: drop the GitHub Actions keep-alive in favour of cron-job.org\n\nGitHub ran the scheduled ping once in about 16 hours, so it never kept\nRender's free tier awake. The external cron-job.org monitor does that job.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nEOF\ngit push -q origin main 2>&1 | tail -2; git log --oneline -1; ~/.local/bin/gh workflow list -R Sandeep-M23/callpulse",
+  "command": "git add README.md DESIGN.md && git status --short && git commit -q -F - <<'EOF'\nci: drop the GitHub Actions keep-alive in favour of cron-job.org\n\nGitHub ran the scheduled ping once in about 16 hours, so it never kept\nRender's free tier awake. The external cron-job.org monitor does that job.\nEOF\ngit push -q origin main 2>&1 | tail -2; git log --oneline -1; ~/.local/bin/gh workflow list -R Sandeep-M23/callpulse",
   "description": "Commit and push the workflow removal"
 }
 ```
@@ -5557,7 +5557,7 @@ jobs:
 
 ```json
 {
-  "command": "git add .github/workflows/keep-alive.yml README.md DESIGN.md && git commit -q -F - <<'EOF'\nci: bring back the keep-alive as a backup, scheduled per GitHub's docs\n\nRuns every 5 minutes (the shortest interval GitHub allows) offset to\n:03, :08, ... to avoid the top-of-hour peak when scheduled runs are\ndelayed or dropped. Falls back to the public API URL when the API_URL\nvariable is unset instead of silently skipping. cron-job.org remains\nthe primary keep-alive.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nEOF\ngit push -q origin main 2>&1 | tail -2; git log --oneline -1; sleep 5; G=~/.local/bin/gh; R=Sandeep-M23/callpulse; $G workflow list -R $R; $G workflow run keep-alive.yml -R $R --ref main && echo dispatched",
+  "command": "git add .github/workflows/keep-alive.yml README.md DESIGN.md && git commit -q -F - <<'EOF'\nci: bring back the keep-alive as a backup, scheduled per GitHub's docs\n\nRuns every 5 minutes (the shortest interval GitHub allows) offset to\n:03, :08, ... to avoid the top-of-hour peak when scheduled runs are\ndelayed or dropped. Falls back to the public API URL when the API_URL\nvariable is unset instead of silently skipping. cron-job.org remains\nthe primary keep-alive.\nEOF\ngit push -q origin main 2>&1 | tail -2; git log --oneline -1; sleep 5; G=~/.local/bin/gh; R=Sandeep-M23/callpulse; $G workflow list -R $R; $G workflow run keep-alive.yml -R $R --ref main && echo dispatched",
   "description": "Commit, push, and manually trigger the keep-alive workflow"
 }
 ```

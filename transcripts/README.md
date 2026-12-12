@@ -8,6 +8,7 @@ Claude Code has no Markdown export, so the files are converted from its own sess
 
 - **Secrets.** The production webhook secret, the Neon database connection string and password, and the Gemini API key are replaced by `[REDACTED]`.
 - **Previous work.** I used earlier private projects as references while working. The assignment asks for secrets only to be redacted. I went further here because that code is not mine to publish: the output of reading those projects is replaced by `[redacted: …]`, and their names, code references and three third-party email addresses appear as `[previous work]`, `[previous project]`, `[code reference from previous work]` and `[redacted email]`. Everything else, including every prompt and every reply, is unchanged.
+- **Commit trailers.** The 14 `Co-Authored-By: Claude …` trailers that Claude Code appended to commit messages are deleted from the recorded commit commands and `git log` output, because I removed them from the repository's history. Discussion of removing them is left in.
 
 ## Sessions
 
